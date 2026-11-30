@@ -28,7 +28,10 @@ describe('Lista de inscritos', () => {
     expect(filterAttendees(list, { ...none, status: 'pending_payment' })).toHaveLength(1);
   });
   it('resume confirmados, ingresos, cortesías, cupos y recaudación real (sin pruebas)', () => {
-    expect(summarize(list, 10)).toEqual({ confirmed: 4, checkedIn: 1, pending: 1, waitlisted: 0, courtesy: 1, revenue: 10000, capacityLeft: 5 });
+    expect(summarize(list, 10)).toEqual({ confirmed: 4, checkedIn: 1, pending: 1, unpaid: 1, waitlisted: 0, courtesy: 1, revenue: 10000, capacityLeft: 5 });
+    // Sin pago no hay inscripción: el filtro «Sin pagar» reúne reservas en curso, vencidas y en revisión.
+    const unpaid = filterAttendees([...list, { ...list[0], id: 'v', status: 'expired' }, { ...list[0], id: 'r', status: 'payment_review' }], { search: '', status: 'unpaid', campus: '', presence: '' }).map((a) => a.status).sort();
+    expect(unpaid).toEqual(['expired', 'payment_review', 'pending_payment']);
     expect(summarize(list, null).capacityLeft).toBeNull();
   });
   it('exporta con encabezados en español y la hora en la zona del evento', () => {

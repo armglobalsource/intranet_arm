@@ -26,6 +26,8 @@ export const STATUS_LABELS: Record<string, string> = {
 export const VERIFIABLE = ['pending_payment', 'expired', 'payment_review'];
 
 export const fullName = (a: Pick<Attendee, 'firstName' | 'lastName'>) => `${a.firstName} ${a.lastName}`.trim();
+/** Sin pago no hay inscripción: reservas en curso, vencidas o con el pago en revisión. */
+export const UNPAID = ['pending_payment', 'expired', 'payment_review'];
 
 /** Minúsculas y sin tildes, para buscar «jose» y encontrar «José». */
 export function fold(value: string) {
@@ -36,7 +38,7 @@ export type AttendeeFilter = { search: string; status: string; campus: string; p
 export function filterAttendees(list: Attendee[], f: AttendeeFilter) {
   const words = fold(f.search).split(/\s+/).filter(Boolean);
   return list.filter((a) => {
-    if (f.status && a.status !== f.status) return false;
+    if (f.status === 'unpaid' ? !UNPAID.includes(a.status) : f.status && a.status !== f.status) return false;
     if (f.campus && String(a.campusId) !== f.campus) return false;
     if (f.presence === 'in' && !a.checkedInAt) return false;
     if (f.presence === 'out' && (a.checkedInAt || a.status !== 'confirmed')) return false;
@@ -53,6 +55,7 @@ export function summarize(list: Attendee[], capacity: number | null) {
   return {
     confirmed: confirmed.length, checkedIn,
     pending: list.filter((a) => a.status === 'pending_payment' || a.status === 'payment_review').length,
+    unpaid: list.filter((a) => UNPAID.includes(a.status)).length,
     waitlisted: list.filter((a) => a.status === 'waitlisted').length,
     courtesy: confirmed.filter((a) => a.source === 'manual').length,
     revenue,

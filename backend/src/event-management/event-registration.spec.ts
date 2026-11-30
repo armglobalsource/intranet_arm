@@ -56,7 +56,7 @@ describe('Inscripciones',()=>{
   await expect(setup({count:1}).service.register('full',dto)).rejects.toThrow(/agotaron/);
   const result=await setup({count:1,waitlist:true}).service.register('full',dto);expect(result.status).toBe('waitlisted');expect(result.tickets[0].code).toBeNull();
  });
- it('toma el precio del servidor y no emite ticket antes de pagar',async()=>{const x=setup({paid:true});const result=await x.service.register('paid',{...dto,items:[item({ticketTypeId:GENERAL})]});expect(result.status).toBe('pending_payment');expect(result.amount).toBe(1000);expect(result.tickets[0].code).toBeNull();expect(x.mail.sendHtml).not.toHaveBeenCalled();});
+ it('toma el precio del servidor y no emite ticket antes de pagar',async()=>{const x=setup({paid:true});const result=await x.service.register('paid',{...dto,items:[item({ticketTypeId:GENERAL})]});const left=Date.parse(result.expiresAt!)-Date.now();expect(left).toBeGreaterThan(29*60*1000);expect(left).toBeLessThanOrEqual(30*60*1000);expect(result.status).toBe('pending_payment');expect(result.amount).toBe(1000);expect(result.tickets[0].code).toBeNull();expect(x.mail.sendHtml).not.toHaveBeenCalled();});
  it('un error de correo no revierte una inscripción confirmada',async()=>{const x=setup();x.mail.sendHtml.mockRejectedValue(new Error('offline'));const result=await x.service.register('free',dto);expect(result.status).toBe('confirmed');expect(result.emailSent).toBe(false);});
  it('no repite una inscripción al reintentar la misma clave',async()=>{
   const old={id:'existing',buyer:{firstName:'A',lastName:'B'},snapshot:{title:'Evento'},amount:0,subtotal:0,discount:0,status:'confirmed',confirmation_sent_at:new Date()};
@@ -201,6 +201,12 @@ describe('Mercado Pago: pruebas, producción y confirmación verificada',()=>{
   const service=new EventRegistrationService({query,transaction:async(fn:any)=>fn({query})} as any,config as any,payments as any,{sendHtml:vi.fn()} as any);
   return {service,row,query,payment};
  }
+ it('cuenta la hora de aprobación: dentro de la reserva confirma aunque el aviso llegue tarde; fuera, queda en revisión',async()=>{
+  const late=webhookFixture({status:'expired',expires_at:'2026-11-30T12:30:00Z'});Object.assign(late.payment,{id:123,date_approved:'2026-11-30T12:29:40Z'});
+  await late.service.webhook('123','req','signature');expect(late.row.status).toBe('confirmed');
+  const after=webhookFixture({expires_at:'2026-11-30T12:30:00Z'});Object.assign(after.payment,{id:124,date_approved:'2026-11-30T12:31:00Z'});
+  await after.service.webhook('124','req','signature');expect(after.row.status).toBe('payment_review');
+ });
  it('confirma una sola vez un pago aprobado y rechaza diferencias de importe',async()=>{
   const x=webhookFixture();await x.service.webhook('123','req','signature');await x.service.webhook('123','req','signature');expect(x.row.status).toBe('confirmed');expect(x.query.mock.calls.filter(([sql])=>sql.startsWith('UPDATE arm_app.event_orders SET status=$2'))).toHaveLength(1);expect(x.query.mock.calls.find(([sql])=>sql.startsWith('UPDATE arm_app.event_registrations SET status=$2'))?.[1]).toEqual([x.row.id,'confirmed']);
   const bad=webhookFixture({amount:2000});await expect(bad.service.webhook('123','req','signature')).rejects.toThrow(/importe/);expect(bad.row.status).toBe('pending_payment');

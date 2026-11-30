@@ -33,6 +33,8 @@ export async function codeUses(db:Db,codeId:string){
 }
 const fullName=(p:any)=>`${p?.firstName??''} ${p?.lastName??''}`.trim();
 
+/** Minutos que se guarda el cupo mientras la persona paga (Wix usa 20). Sin pago, el cupo se libera solo. */
+export const RESERVATION_MINUTES=30;
 @Injectable()
 export class EventRegistrationService {
  constructor(private readonly db:DatabaseService,private readonly config:ConfigService,private readonly payments:EventPaymentService,private readonly mail:ResendMailerService,@Optional() private readonly wallet?:EventWalletService){}
@@ -149,7 +151,7 @@ export class EventRegistrationService {
    const price=priceOrder(items,code,d.pricing==='paid'?'Entrada':'Entrada gratuita');
    if(price.amount>0)this.assertConfigured('paid');
    const status=full?'waitlisted':price.amount>0?'pending_payment':'confirmed';
-   const expires=status==='pending_payment'?new Date(Math.min(Date.now()+24*60*60*1000,new Date(event.ends_at).getTime(),d.paymentDueAt?Date.parse(d.paymentDueAt):Infinity)).toISOString():null;
+   const expires=status==='pending_payment'?new Date(Math.min(Date.now()+RESERVATION_MINUTES*60*1000,new Date(event.ends_at).getTime(),d.paymentDueAt?Date.parse(d.paymentDueAt):Infinity)).toISOString():null;
    const paymentMode=price.amount>0?this.paymentMode():'free';
    const base={paymentMode,collectorId:paymentMode==='production'?this.config.get('MERCADOPAGO_COLLECTOR_ID'):null,title:event.title,slug:event.slug,startsAt:event.starts_at,timezone:d.timezone,conditions:d.conditions,cancellationPolicy:d.cancellationPolicy,eventVersion:event.version,consentAt:new Date().toISOString()};
    const summary=ticketSummary(price.lines);
@@ -268,8 +270,10 @@ export class EventRegistrationService {
     return;
    }
    if(payment.status!=='approved'||row.payment_id===id)return;
-   // Late payments require review; never silently grant a cupo after its reservation expired.
-   const valid=row.status==='pending_payment'&&Date.parse(row.expires_at)>Date.now()&&event.status==='published';
+   // Cuenta la hora en que Mercado Pago aprobó el pago: si fue dentro de la reserva, el cupo era suyo
+   // aunque el aviso llegue después. Un pago aprobado con la reserva ya vencida queda para revisión.
+   const approvedAt=Date.parse(payment.date_approved??'')||Date.now();
+   const valid=['pending_payment','expired'].includes(row.status)&&approvedAt<=Date.parse(row.expires_at)&&event.status==='published';
    await setStatus(valid?'confirmed':'payment_review');
   });
   const row=await this.order(payment.external_reference);

@@ -79,6 +79,9 @@ export class EventPaymentService {
    back_urls:{success:back,pending:back,failure:back},
    notification_url:`${origin}/api/v1/event-payments/webhook`,
    expires:true,expiration_date_to:new Date(row.expires_at).toISOString(),
+   // Solo medios que se aprueban al instante (tarjetas y dinero en cuenta): la reserva dura minutos
+   // y la entrada existe solo con el pago aprobado. Efectivo y transferencias pueden tardar días.
+   payment_methods:{excluded_payment_types:[{id:'ticket'},{id:'atm'},{id:'bank_transfer'}]},
   });
   const url=new URL(preference.init_point);
   if(url.protocol!=='https:'||!['www.mercadopago.cl','mercadopago.cl'].includes(url.hostname)||url.username||url.password||!preference.id)throw new ServiceUnavailableException('No se pudo preparar el enlace de pago.');

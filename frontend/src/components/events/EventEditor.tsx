@@ -134,7 +134,7 @@ function EditorForm({ initial, options, onReload }: { initial: EventProgram; opt
       const missing = event.status === 'published' ? missingToPublish(event) : [];
       if (missing.length) throw new Error(`Para publicar falta: ${missing.map((m) => m.label.toLowerCase()).join(', ')}. Revisa «Revisar y publicar».`);
       const { id, audit, ...rest } = event;
-      // La fecha límite de pago ya no se pide: el pago se cierra con las inscripciones (y cada reserva dura 24 horas).
+      // La fecha límite de pago ya no se pide: el pago se cierra con las inscripciones (y cada reserva dura 30 minutos).
       const body = { ...rest, details: { ...rest.details, paymentDueAt: null, questions: cleanQuestions(rest.details.questions) } };
       return (await (id ? api.patch(`/event-management/${id}`, body) : api.post('/event-management', body))).data as { id: string; version: number };
     },
@@ -289,7 +289,7 @@ function EditorForm({ initial, options, onReload }: { initial: EventProgram; opt
                   <button type="button" role="radio" aria-checked={d.pricing === 'free'} onClick={() => { detail('pricing', 'free'); change('ticketTypes', event.ticketTypes.map((t) => ({ ...t, price: 0 }))); }}><b>Gratuito</b><span>Se confirma el cupo sin pago.</span></button>
                 </div>
                 {d.pricing === 'paid' && <div className={s.wide}>
-                  <div className={s.notice}>{options.paymentMode === 'production' ? 'Mercado Pago Chile · Pagos reales.' : options.paymentMode === 'test' ? 'Mercado Pago Chile · Modo de prueba: no uses tarjetas reales.' : 'Mercado Pago aún no está configurado: nadie podrá pagar.'} Cada reserva dura hasta 24 horas; si no se paga, el cupo se libera solo.</div>
+                  <div className={s.notice}>{options.paymentMode === 'production' ? 'Mercado Pago Chile · Pagos reales.' : options.paymentMode === 'test' ? 'Mercado Pago Chile · Modo de prueba: no uses tarjetas reales.' : 'Mercado Pago aún no está configurado: nadie podrá pagar.'} Solo queda inscrito quien paga: el cupo se guarda 30 minutos mientras paga con tarjeta o dinero en Mercado Pago y, si no paga, se libera solo.</div>
                   <div className={x.inlineCheck}>
                     <button type="button" className={s.button} disabled={paymentCheck.isPending} onClick={() => paymentCheck.mutate()}>{paymentCheck.isPending ? 'Comprobando…' : 'Comprobar conexión de pagos'}</button>
                     {paymentCheck.isSuccess && <p role="status" className={s.success}>{paymentCheck.data.mode === 'production' ? 'Producción' : 'Pruebas'} · Cuenta {paymentCheck.data.collectorId}. {paymentCheck.data.message}</p>}

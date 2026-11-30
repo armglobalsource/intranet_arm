@@ -172,3 +172,5 @@
 .refundBox p { margin: 0; }
 .refundWhole { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .refundBox .confirmBox { justify-content: flex-start; color: inherit; }
+.linkButton { border: 0; background: none; padding: 0; font: inherit; font-weight: 650; color: #96523f; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linkButton:hover { color: #1d1d1b; }

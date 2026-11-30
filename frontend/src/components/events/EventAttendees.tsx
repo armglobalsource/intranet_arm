@@ -28,7 +28,8 @@ export function useAttendance(id: string, refetchInterval?: number) {
 export function EventAttendees({ id }: { id: string }) {
   const qc = useQueryClient();
   const query = useAttendance(id);
-  const [filter, setFilter] = useState<AttendeeFilter>({ search: '', status: '', campus: '', presence: '' });
+  // Por defecto se ven solo las entradas confirmadas: quien no ha pagado no está inscrito.
+  const [filter, setFilterState] = useState<AttendeeFilter>({ search: '', status: 'confirmed', campus: '', presence: '' });
   const [busy, setBusy] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, Note>>({});
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -38,7 +39,9 @@ export function EventAttendees({ id }: { id: string }) {
 
   const data = query.data;
   const list = useMemo(() => data?.registrations ?? [], [data]);
-  const shown = useMemo(() => filterAttendees(list, filter), [list, filter]);
+  // Una fila con el resultado de una acción (verificar, devolver, anular) sigue a la vista aunque ya no calce con el filtro.
+  const shown = useMemo(() => { const ids = new Set(filterAttendees(list, filter).map((r) => r.id)); return list.filter((r) => ids.has(r.id) || notes[r.id]); }, [list, filter, notes]);
+  const setFilter = (next: AttendeeFilter) => { setFilterState(next); setNotes({}); };
   const stats = useMemo(() => summarize(list, data?.event.capacity ?? null), [list, data]);
   const tz = data?.event.timezone;
   const paid = list.some((r) => Number(r.amount) > 0);
@@ -109,7 +112,7 @@ export function EventAttendees({ id }: { id: string }) {
         <div className={a.top}>
           <div>
             <p className={a.eyebrow}>Inscritos</p>
-            <h2 className={a.title}>{list.length ? `${list.length} ${list.length === 1 ? 'inscripción' : 'inscripciones'}` : 'Inscripciones'}</h2>
+            <h2 className={a.title}>{stats.confirmed ? `${stats.confirmed} ${stats.confirmed === 1 ? 'inscrito' : 'inscritos'}` : 'Inscritos'}</h2>
           </div>
           <div className={a.toolbarActions}>
             <Link className={a.btn} href={`/dashboard/eventos/${id}/acceso`}><QrCode size={16} aria-hidden="true" />Control de acceso</Link>
@@ -127,24 +130,24 @@ export function EventAttendees({ id }: { id: string }) {
             <div className={a.metric}><strong>{stats.confirmed}</strong><span>Entradas confirmadas{stats.courtesy ? ` · ${stats.courtesy} del equipo` : ''}</span></div>
             <div className={a.metric}><strong>{stats.checkedIn}</strong><span>Ingresaron</span><div className={a.meter} aria-hidden="true"><i style={{ width: `${stats.confirmed ? Math.round((stats.checkedIn / stats.confirmed) * 100) : 0}%` }} /></div></div>
             <div className={a.metric}><strong>{stats.capacityLeft ?? '—'}</strong><span>{stats.capacityLeft == null ? 'Sin límite de cupos' : `Cupos libres de ${data.event.capacity}`}</span></div>
-            <div className={a.metric}><strong>{stats.pending + stats.waitlisted}</strong><span>{stats.pending} pago pendiente · {stats.waitlisted} en espera</span></div>
+            <div className={a.metric}><strong>{stats.unpaid}</strong><span>Sin pagar (no inscritos){stats.waitlisted ? ` · ${stats.waitlisted} en espera` : ''}</span></div>
             <div className={a.metric}><strong>{paid ? money(stats.revenue) : 'Gratis'}</strong><span>{paid ? 'Recaudado (pagos reales)' : 'Evento sin cobro'}</span></div>
           </div>
 
           <div className={a.filters}>
             <label className={a.searchBox}><span className="sr-only">Buscar persona</span><Search size={17} aria-hidden="true" />
               <input type="search" value={filter.search} onChange={(e) => setFilter({ ...filter, search: e.target.value })} placeholder="Buscar por nombre, correo, teléfono o código" /></label>
-            <label><span className="sr-only">Estado</span><select value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value })}>
-              <option value="">Todos los estados</option>{Object.entries(STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label><span className="sr-only">Estado</span><select aria-label="Estado" value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value })}>
+              <option value="confirmed">Inscritos (pagados)</option><option value="unpaid">Sin pagar</option><option value="waitlisted">Lista de espera</option><option value="cancelled">Anuladas</option><option value="">Todo el registro</option></select></label>
             <label><span className="sr-only">Campus</span><select value={filter.campus} onChange={(e) => setFilter({ ...filter, campus: e.target.value })}>
               <option value="">Todos los campus</option>{Array.from(new Map(list.map((r) => [String(r.campusId), r.campusName])).entries()).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             <label><span className="sr-only">Asistencia</span><select value={filter.presence} onChange={(e) => setFilter({ ...filter, presence: e.target.value as AttendeeFilter['presence'] })}>
               <option value="">Con y sin ingreso</option><option value="in">Ya ingresaron</option><option value="out">Aún no llegan</option></select></label>
           </div>
-          <p className={a.count} aria-live="polite">{shown.length === list.length ? `${list.length} personas` : `${shown.length} de ${list.length} personas`}</p>
+          <p className={a.count} aria-live="polite">{shown.length} {shown.length === 1 ? 'persona' : 'personas'}{filter.status === 'confirmed' && stats.unpaid > 0 && <> · <button type="button" className={a.linkButton} onClick={() => setFilter({ ...filter, status: 'unpaid' })}>{stats.unpaid} sin pagar {stats.unpaid === 1 ? 'no se muestra' : 'no se muestran'}</button></>}</p>
 
           <div className={a.tableWrap}>
-            {!shown.length ? <p className={a.empty}>{list.length ? 'Nadie coincide con la búsqueda.' : 'Todavía no hay inscripciones.'}</p> : (
+            {!shown.length ? <p className={a.empty}>{filter.status === 'confirmed' && !filter.search && !filter.campus && !filter.presence ? 'Todavía no hay inscritos con el pago confirmado.' : list.length ? 'Nadie coincide con la búsqueda.' : 'Todavía no hay inscripciones.'}</p> : (
               <table className={a.table}>
                 <thead><tr><th>Persona</th><th>Entrada</th><th>Estado</th><th>Ingreso</th>{data.manage && <th><span className="sr-only">Acciones</span></th>}</tr></thead>
                 <tbody>

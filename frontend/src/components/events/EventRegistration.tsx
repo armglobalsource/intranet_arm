@@ -296,7 +296,7 @@ export function EventRegistrationForm({ event: e }: { event: PublicEvent }) {
                   : sum.count > 1 ? `Confirmar ${sum.count} entradas` : 'Confirmar mi inscripción'}
             </button>
             {paid && sum.total > 0
-              ? <p className={c.fine}><Lock size={13} aria-hidden="true" />Tus cupos quedan reservados y en el siguiente paso pagas de forma segura con Mercado Pago.</p>
+              ? <p className={c.fine}><Lock size={13} aria-hidden="true" />Guardamos tus cupos por 30 minutos mientras pagas con tarjeta o dinero en Mercado Pago. Quedas inscrito cuando se aprueba el pago.</p>
               : <p className={c.fine}>Recibirás la confirmación en tu correo.</p>}
             {e.details.waitlist && <p className={c.fine}>Si se agotan los cupos, quedarás en lista de espera y no tendrás que pagar.</p>}
           </div>

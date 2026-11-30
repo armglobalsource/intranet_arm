@@ -393,15 +393,21 @@ async function attendance(page:Page,permissions=['*'],manage=true){
 for(const width of [393,1280])test(`inscritos: buscar, verificar, marcar ingreso, anular y agregar ${width}`,async({page})=>{
  const {calls}=await attendance(page);await page.setViewportSize({width,height:900});
  await page.goto(`/dashboard/eventos/${id}/inscritos`);
- await expect(page.getByRole('heading',{name:'3 inscripciones'})).toBeVisible();
+ // Solo quien pagó cuenta como inscrito; las reservas sin pagar quedan aparte.
+ await expect(page.getByRole('heading',{name:'1 inscrito'})).toBeVisible();
+ await expect(page.getByText('Ana Pérez')).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:`test-results/event-attendees-${width}.png`,fullPage:true});
+ await page.getByRole('button',{name:'1 sin pagar no se muestra'}).click();
+ await expect(page.getByText('Ana Pérez')).toBeVisible();
  // Verificar el pago pendiente con Mercado Pago lo confirma.
  await page.getByRole('button',{name:'Verificar pago'}).click();
  await expect(page.getByRole('status').filter({hasText:'La inscripción quedó confirmada.'})).toBeVisible();
+ await page.getByLabel('Estado',{exact:true}).selectOption('confirmed');
+ await expect(page.getByRole('heading',{name:'2 inscritos'})).toBeVisible();
  // Buscar sin tildes y marcar ingreso.
  await page.getByPlaceholder('Buscar por nombre, correo, teléfono o código').fill('jose munoz');
- await expect(page.getByText('1 de 3 personas')).toBeVisible();
+ await expect(page.getByText('1 persona',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Marcar ingreso'}).click();
  await expect(page.getByText('Ingreso registrado.')).toBeVisible();
  await expect(page.getByRole('button',{name:'Deshacer'})).toBeVisible();
@@ -585,7 +591,7 @@ test('quien solo registra ingresos ve la puerta, sin acciones de gestión',async
  await expect(page.getByRole('link',{name:'Abrir control de acceso'})).toBeVisible();
  await expect(page.getByRole('navigation',{name:'Eventos'}).getByRole('link',{name:'Gestión de eventos'})).toHaveCount(0);
  await page.goto(`/dashboard/eventos/${id}/inscritos`);
- await expect(page.getByRole('heading',{name:'3 inscripciones'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'1 inscrito'})).toBeVisible();
  await expect(page.getByRole('button',{name:'Agregar persona'})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Anular'})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Marcar ingreso'})).toBeVisible();
@@ -765,7 +771,9 @@ for(const width of [393,1280])test(`ventas: totales, gráfico por día y desglos
  await page.goto(`/dashboard/eventos/${id}/ventas`);
  await expect(page.getByText('$450.000')).toBeVisible();
  await expect(page.getByText('Después de $10.000 devueltos')).toBeVisible();
- await expect(page.getByText('40 %')).toBeVisible();
+ // La ocupación cuenta solo entradas pagadas (45 de 120); las reservas en curso se mencionan aparte.
+ await expect(page.getByText('38 %')).toBeVisible();
+ await expect(page.getByText('45 de 120 cupos · 3 pagando ahora')).toBeVisible();
  await expect(page.getByRole('navigation',{name:'Secciones del evento'}).getByRole('link',{name:'Ventas'})).toHaveAttribute('aria-current','page');
  await expect(page.getByRole('img',{name:/Entradas por día: 18 nov: 8 entradas/})).toBeVisible();
  if(width>600){await page.getByRole('img',{name:/Entradas por día/}).hover({position:{x:width>600?560:300,y:120}});}
@@ -795,13 +803,15 @@ test('inscritos: devolver una entrada con Mercado Pago',async({page})=>{
  await box.getByRole('button',{name:'Sí, devolver'}).click();
  await expect(page.getByText('Devolvimos $20.000 a José Muñoz con Mercado Pago')).toBeVisible();
  expect(calls).toEqual([{wholeOrder:true}]);
+ // La entrada devuelta deja de contar como inscrita: se ve en «Anuladas».
+ await page.getByLabel('Estado',{exact:true}).selectOption('cancelled');
  await expect(page.getByText('Devuelta')).toBeVisible();
  await expect(page.getByRole('button',{name:/^Devolver/})).toHaveCount(0);
 });
 test('inscritos: sin permiso de devolución no aparece el botón',async({page})=>{
  await attendance(page);await page.setViewportSize({width:1280,height:900});
  await page.goto(`/dashboard/eventos/${id}/inscritos`);
- await expect(page.getByRole('heading',{name:'3 inscripciones'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'1 inscrito'})).toBeVisible();
  await expect(page.getByRole('button',{name:/^Devolver/})).toHaveCount(0);
 });
 test('mensajes: cuenta destinatarios, prueba y envío confirmado',async({page})=>{
