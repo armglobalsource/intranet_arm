@@ -1,7 +1,8 @@
 export type TicketType={id?:string;name:string;price:number;currency:string;description?:string;capacity?:number|null;salesStart?:string|null;salesEnd?:string|null;hidden?:boolean;maxPerOrder?:number;
  /** Solo en la portada: cupos restantes y estado de la venta. */
  remaining?:number|null;soldOut?:boolean;sale?:'on'|'soon'|'over'};
-export type EventQuestion={id:string;label:string;type:'text'|'select'|'yesno';options?:string[];required:boolean};
+export type EventQuestionType='text'|'select'|'yesno'|'rut'|'birthdate'|'phone';
+export type EventQuestion={id:string;label:string;type:EventQuestionType;options?:string[];required:boolean;showIf?:{questionId:string;equals:string|boolean}|null};
 export type DiscountCode={id?:string;code:string;kind:'percent'|'amount';value:number;maxUses:number|null;startsAt:string|null;endsAt:string|null;ticketTypeIds:string[];active:boolean;uses?:number;given?:number};
 export type EventDetails={summary:string;description:string;bannerUrl:string;color:string;timezone:string;modality:'onsite'|'online'|'hybrid';location:string;address:string;registrationOpensAt:string|null;registrationClosesAt:string|null;paymentDueAt:string|null;waitlist:boolean;minimumAge:number|null;conditions:string;cancellationPolicy:string;pricing:'free'|'paid';faqs:{question:string;answer:string}[];questions?:EventQuestion[];selfTransfer?:boolean;selfCancel?:boolean;selfServiceHours?:number;reminders?:boolean;survey?:boolean;surveyQuestion?:string;senderName?:string;senderEmail?:string};
 export type EventProgram={id?:string;version:number;title:string;slug:string;categoryId:string|null;campusId:number;organizerId:number;startsAt:string;endsAt:string;status:'draft'|'published'|'finished'|'cancelled';registrationStatus:'pending'|'open'|'closed';capacity:number|null;campusIds:number[];details:EventDetails;ticketTypes:TicketType[];audit?:{action:string;actor:string;version:number;createdAt:string}[]};

@@ -33,7 +33,18 @@ export function validateEventProgram(dto:SaveEventProgramDto) {
  }
  const questions=d.questions??[];
  if(new Set(questions.map(q=>q.id)).size!==questions.length)throw new BadRequestException('Hay preguntas repetidas: vuelve a crearlas');
- for(const q of questions){if(!q.label.trim())throw new BadRequestException('Cada pregunta necesita un texto');if(q.type==='select'&&!(q.options??[]).filter(o=>o.trim()).length)throw new BadRequestException(`Agrega opciones a la pregunta «${q.label}»`);}
+ questions.forEach((q,i)=>{
+  if(!q.label.trim())throw new BadRequestException('Cada pregunta necesita un texto');
+  if(q.type==='select'&&!(q.options??[]).filter(o=>o.trim()).length)throw new BadRequestException(`Agrega opciones a la pregunta «${q.label}»`);
+  if(q.type!=='yesno'&&q.label.length>200)throw new BadRequestException(`La pregunta «${q.label.slice(0,40)}…» es muy larga (máximo 200 caracteres; las declaraciones pueden tener hasta 500)`);
+  if(q.showIf){
+   // Solo puede depender de una pregunta anterior de opciones o casilla, y de un valor que exista.
+   const s=q.showIf as any;const ctrl=questions.slice(0,i).find(p=>p.id===s.questionId);
+   const valid=ctrl&&Object.keys(s).every(k=>k==='questionId'||k==='equals')&&(ctrl.type==='select'?typeof s.equals==='string'&&(ctrl.options??[]).includes(s.equals):ctrl.type==='yesno'&&typeof s.equals==='boolean');
+   if(!valid)throw new BadRequestException(`La condición de «${q.label}» debe usar una pregunta anterior de opciones o casilla`);
+  }
+ });
+ if(questions.filter(q=>q.type==='birthdate').length>1)throw new BadRequestException('Usa una sola pregunta de fecha de nacimiento');
  if(d.pricing==='free'&&dto.ticketTypes.some(t=>t.price!==0))throw new BadRequestException('Un evento gratuito no puede tener entradas pagadas');
  if(d.pricing==='paid'&&!dto.ticketTypes.some(t=>t.price>0))throw new BadRequestException('Define al menos una entrada con precio');
  if(dto.ticketTypes.some(t=>!t.name.trim()))throw new BadRequestException('Cada entrada necesita un nombre');

@@ -246,6 +246,80 @@ for(const device of ['iphone','android','desktop'] as const)test(`comprobante: g
  await ctx.close();
 });
 
+const retreatQ=[
+ {id:'rut00001',label:'RUT o pasaporte',type:'rut',required:true},
+ {id:'nace0001',label:'Fecha de nacimiento',type:'birthdate',required:true},
+ {id:'emer0001',label:'Contacto de emergencia (nombre, teléfono y parentesco)',type:'text',required:true},
+ {id:'aler0001',label:'¿Tienes alguna alergia, condición médica, medicamento permanente o restricción alimentaria que debamos conocer?',type:'select',options:['No','Sí'],required:true},
+ {id:'deta0001',label:'Descríbela(s) brevemente',type:'text',required:true,showIf:{questionId:'aler0001',equals:'Sí'}},
+ {id:'decl0001',label:'Declaro que toda la información entregada es verdadera y completa; acepto participar voluntariamente en Retiro ARM Hombres y entiendo que mi inscripción se confirma solo con el pago.',type:'yesno',required:true},
+];
+test('declaraciones del retiro: RUT, nacimiento, alergias con detalle y declaración',async({page})=>{
+ await page.setViewportSize({width:393,height:852});
+ const captured:any[]=[];
+ await page.route('**/api/v1/**',async route=>{
+  const path=new URL(route.request().url()).pathname;
+  if(path.endsWith('/registrations')){captured.push(route.request().postDataJSON());return route.fulfill({json:receiptOf('pending_payment')});}
+  if(path.endsWith('/status'))return route.fulfill({json:receiptOf('pending_payment')});
+  return route.fulfill({json:{title:'Retiro ARM Hombres',slug:'hombres',startsAt:'2027-11-13T11:00:00Z',endsAt:'2027-11-15T18:00:00Z',status:'published',registrationStatus:'open',paymentMode:'production',capacity:400,capacityLeft:400,
+   details:{...details,pricing:'paid',minimumAge:16,questions:retreatQ},campusName:'Santiago',campuses:['Santiago'],campusOptions:[{id:10,name:'Santiago'}],ticketTypes:[{id:categoryId,name:'General',price:125000,currency:'CLP',maxPerOrder:5,remaining:null,sale:'on'}],registrationEnabled:true}});
+ });
+ await page.goto('/eventos/hombres');await page.getByRole('link',{name:'Inscribirme ahora'}).first().click();
+ const ticket=page.getByRole('group',{name:'Entrada 1'});
+ // Con fecha de nacimiento no se pide la edad aparte.
+ await expect(ticket.getByLabel('Edad (entrada 1)')).toHaveCount(0);
+ await expect(ticket.getByLabel('Descríbela(s) brevemente (entrada 1)')).toHaveCount(0);
+ await page.getByLabel('Nombre',{exact:true}).fill('Pablo');await page.getByLabel('Apellido',{exact:true}).fill('Encina');await page.getByLabel('Correo electrónico',{exact:true}).fill('pablo@example.com');
+ await page.getByLabel('Teléfono / WhatsApp').fill('+56912345678');await page.getByLabel('Campus',{exact:true}).selectOption('10');
+ const rut=ticket.getByLabel('RUT o pasaporte (entrada 1)');
+ await rut.fill('12.345.678-4');
+ await expect(ticket.getByText('Revisa el RUT: el dígito verificador no coincide.',{exact:false})).toBeVisible();
+ await rut.fill('123456785');await rut.blur();
+ await expect(rut).toHaveValue('12.345.678-5');
+ await ticket.getByLabel('Fecha de nacimiento (entrada 1)').fill('1985-03-02');
+ await ticket.getByLabel('Contacto de emergencia (nombre, teléfono y parentesco) (entrada 1)').fill('María Soto, +56 9 8765 4321, esposa');
+ await ticket.getByLabel(/¿Tienes alguna alergia.*\(entrada 1\)/).selectOption('Sí');
+ // Al responder «Sí» aparece el detalle, y es obligatorio.
+ await page.getByRole('checkbox',{name:/Declaro que toda la información/}).check();
+ await page.getByRole('checkbox',{name:/Acepto las condiciones/}).check();
+ await page.getByRole('button',{name:/^Continuar al pago/}).click();
+ const detail=ticket.getByLabel('Descríbela(s) brevemente (entrada 1)');
+ await expect(detail).toBeVisible();
+ expect(await detail.evaluate((el:HTMLInputElement)=>el.validity.valueMissing)).toBe(true);
+ expect(captured).toHaveLength(0);
+ await detail.fill('Alergia a la penicilina');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.screenshot({path:'test-results/event-declarations-393.png',fullPage:true});
+ await page.getByRole('button',{name:/^Continuar al pago/}).click();
+ await expect(page.getByRole('heading',{name:'Último paso: paga tu entrada'})).toBeVisible();
+ expect(captured[0].items[0]).toEqual({ticketTypeId:categoryId,firstName:'Pablo',lastName:'Encina',answers:{rut00001:'12.345.678-5',nace0001:'1985-03-02',emer0001:'María Soto, +56 9 8765 4321, esposa',aler0001:'Sí',deta0001:'Alergia a la penicilina',decl0001:true}});
+});
+test('editor: plantilla de retiro con declaración y detalle condicional',async({page})=>{
+ const calls=await fixture(page);await page.setViewportSize({width:1280,height:900});
+ await page.goto(`/dashboard/eventos/${id}`);
+ await page.getByRole('tab',{name:/Entradas y pago/}).click();
+ await page.getByRole('radio',{name:/Pagado/}).click();
+ await page.getByRole('group',{name:'Entrada Entrada general'}).getByLabel('Valor (CLP)').fill('125000');
+ await page.getByRole('button',{name:'Usar plantilla de retiro'}).click();
+ await expect(page.getByRole('button',{name:'Usar plantilla de retiro'})).toHaveCount(0);
+ const detail=page.getByRole('group',{name:'Pregunta 5'});
+ await expect(detail.getByLabel('Pregunta',{exact:true})).toHaveValue('Descríbela(s) brevemente');
+ await expect(detail.getByLabel('Mostrar',{exact:true})).toHaveValue(/.+/);
+ await expect(detail.getByLabel('Respuesta',{exact:true})).toHaveValue('"Sí"');
+ await expect(page.getByRole('group',{name:'Pregunta 6'}).getByLabel('Texto de la declaración')).toHaveValue(/acepto participar voluntariamente en Retiro de Hombres y entiendo que mi inscripción se confirma solo con el pago\.$/);
+ await page.screenshot({path:'test-results/event-editor-declarations-1280.png',fullPage:true});
+ await page.getByRole('button',{name:'Guardar evento'}).click();
+ await expect(page.getByRole('status')).toContainText('Cambios guardados');
+ const qs=calls[0].details.questions;
+ expect(qs.map((q:any)=>q.type)).toEqual(['rut','birthdate','text','select','text','yesno']);
+ expect(qs[4].showIf).toEqual({questionId:qs[3].id,equals:'Sí'});
+ expect(qs[3].options).toEqual(['No','Sí']);
+ // Quitar la pregunta de alergias suelta la condición del detalle.
+ await page.getByRole('button',{name:'Quitar pregunta 4'}).click();
+ await page.getByRole('button',{name:'Guardar evento'}).click();
+ await expect.poll(()=>calls.length).toBe(2);
+ expect(calls[1].details.questions.find((q:any)=>q.label==='Descríbela(s) brevemente').showIf).toBeUndefined();
+});
 test('crear evento: enlace automático, pasos guiados y vista previa en vivo',async({page})=>{
  await fixture(page);await page.setViewportSize({width:1440,height:900});await page.goto('/dashboard/eventos/nuevo');
  await page.getByLabel('Nombre del evento *',{exact:true}).fill('Retiro de Hombres 2027');

@@ -30,3 +30,11 @@
   .code { grid-template-columns: 1fr; gap: 6px; }
   .codeActions { justify-content: flex-start; }
 }
+
+/* Preguntas: plantilla de retiro y «mostrar solo si…» */
+.template { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 14px 16px; margin: 0 0 12px; border: 1px dashed #d8cfc6; border-radius: 14px; background: #fbf8f5; }
+.template > div { display: grid; gap: 2px; min-width: 0; flex: 1 1 260px; }
+.template b { font-size: 14px; color: #1d1d1b; }
+.template span { font-size: 13px; color: #656260; line-height: 1.45; }
+.showIf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; padding-top: 10px; border-top: 1px solid #f0e9e2; }
+@media (max-width: 600px) { .showIf { grid-template-columns: 1fr; } }

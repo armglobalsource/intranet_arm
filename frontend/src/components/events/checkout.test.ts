@@ -44,3 +44,35 @@ describe('Carrito de la inscripción', () => {
     expect(describeCode({ code: 'E', kind: 'percent', value: 0, ticketTypeIds: ['s'], unlockedTickets: [staff] }, [general], money)).toBe('desbloquea «Equipo»');
   });
 });
+
+describe('formulario tipo retiro', () => {
+  const q: any[] = [
+    { id: 'rut', label: 'RUT o pasaporte', type: 'rut', required: true },
+    { id: 'nace', label: 'Fecha de nacimiento', type: 'birthdate', required: true },
+    { id: 'aler', label: '¿Alergias?', type: 'select', options: ['No', 'Sí'], required: true },
+    { id: 'deta', label: 'Descríbela(s)', type: 'text', required: true, showIf: { questionId: 'aler', equals: 'Sí' } },
+    { id: 'decl', label: 'Declaro que…', type: 'yesno', required: true },
+  ];
+  const person = (answers: Record<string, string | boolean>) => ({ self: true, firstName: '', lastName: '', age: '', answers });
+  const ok = { rut: '12.345.678-5', nace: '1990-05-20', aler: 'No', decl: true };
+  it('valida RUT y pasaporte', async () => {
+    const { formatRut, rutOrPassport } = await import('./checkout');
+    expect(formatRut('123456785')).toBe('12.345.678-5');
+    expect(formatRut('12345678-4')).toBeNull();
+    expect(rutOrPassport('ab123456')).toBe('AB123456');
+  });
+  it('la pregunta condicional solo cuenta si se respondió «Sí» y no se envía si no aplica', async () => {
+    const { answerProblem, answersToSend, visibleQuestions } = await import('./checkout');
+    expect(answerProblem(q, person(ok))).toBeUndefined();
+    expect(visibleQuestions(q, ok).map((x) => x.id)).toEqual(['rut', 'nace', 'aler', 'decl']);
+    expect(answerProblem(q, person({ ...ok, aler: 'Sí' }))).toEqual({ label: 'Descríbela(s)', reason: 'missing' });
+    expect(answersToSend(q, { ...ok, deta: 'quedó escrito antes' })).toEqual(ok);
+    expect(answerProblem(q, person({ ...ok, rut: '12.345.678-4' }))).toEqual({ label: 'RUT o pasaporte', reason: 'invalid' });
+    expect(answerProblem(q, person({ ...ok, decl: false }))).toEqual({ label: 'Declaro que…', reason: 'missing' });
+  });
+  it('calcula la edad al día del evento', async () => {
+    const { ageAt } = await import('./checkout');
+    expect(ageAt('2008-11-14', '2026-11-13T11:00:00Z')).toBe(17);
+    expect(ageAt('2008-11-13', '2026-11-13T11:00:00Z')).toBe(18);
+  });
+});

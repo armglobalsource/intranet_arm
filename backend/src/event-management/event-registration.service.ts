@@ -9,7 +9,7 @@ import { renderEventEmail, renderTicketsLinkEmail, EmailKind } from './event-ema
 import { RegistrationDto } from './event-registration.dto';
 import { EventWalletService } from './event-wallet.service';
 import { assertEventScope, EventActor, eventAccess } from './event-program.rules';
-import { CodeRow, Question, TicketRow, cleanAnswers, codeAppliesTo, codeProblem, priceOrder, saleState, selfService, ticketSummary } from './event-order.rules';
+import { CodeRow, Question, TicketRow, ageAt, cleanAnswers, codeAppliesTo, codeProblem, priceOrder, saleState, selfService, ticketSummary } from './event-order.rules';
 
 // Una compra (event_orders) reúne a quien compra, el total y el pago de Mercado Pago;
 // cada entrada (event_registrations) es un asistente con su propio código QR.
@@ -122,8 +122,12 @@ export class EventRegistrationService {
     }else if(item.ticketTypeId)throw new BadRequestException('Este evento no tiene tipos de entrada');
     if(d.pricing==='paid'&&ticket&&(ticket.currency!=='CLP'||!Number.isInteger(Number(ticket.price))))throw new BadRequestException('Selecciona una entrada válida en pesos chilenos');
     if(!item.firstName.trim()||!item.lastName.trim())throw new BadRequestException(`Completa nombre y apellido de ${who}`);
+    const answers=cleanAnswers(d.questions as Question[]|undefined,item.answers,who);
+    // Con «Fecha de nacimiento», la edad se calcula a la fecha del evento (no se pide aparte).
+    const birth=(d.questions as Question[]|undefined)?.find(q=>q.type==='birthdate');
+    if(birth&&typeof answers[birth.id]==='string')item.age=ageAt(answers[birth.id] as string,event.starts_at);
     if(d.minimumAge!=null&&(item.age==null||item.age<d.minimumAge))throw new BadRequestException(`La edad mínima es ${d.minimumAge} años (${who})`);
-    return {item,ticket,answers:cleanAnswers(d.questions as Question[]|undefined,item.answers,who)};
+    return {item,ticket,answers};
    });
    const sold=await soldByTicket(db,event.id);
    for(const t of types){

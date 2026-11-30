@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { ArrowLeft, CalendarPlus, Check, CheckCircle2, Clock, CreditCard, Hourglass, Loader2, Lock, Minus, Plus, Printer, RefreshCw, ShieldCheck, Tag, Wallet, XCircle } from 'lucide-react';
 import { api, apiErrorMessage } from '@/lib/api';
 import { eventPrice, PublicEvent, TicketType } from './event-types';
-import { AppliedCode, Attendee, FREE_KEY, choosable, describeCode, initialQty, maxFor, missingAnswer, slots, totals } from './checkout';
+import { AppliedCode, Attendee, FREE_KEY, ageAt, answerProblem, answersToSend, choosable, describeCode, initialQty, maxFor, rutOrPassport, slots, totals, visibleQuestions } from './checkout';
 import { eventDay, eventIcs, eventTimeRange, momentLabel } from './event-helpers';
 import { CancelReservation, SelfService, TicketActions, selfServiceNote } from './ReceiptActions';
 import c from './event-checkout.module.css';
@@ -124,15 +124,21 @@ export function EventRegistrationForm({ event: e }: { event: PublicEvent }) {
     ev.preventDefault();
     setError('');
     if (!sum.count) { setError('Elige al menos una entrada.'); return; }
-    const missing = seats.map((_, i) => missingAnswer(questions, attendee(i))).findIndex(Boolean);
-    if (missing >= 0) { setError(`Falta responder «${missingAnswer(questions, attendee(missing))!.label}» en la entrada ${missing + 1}.`); return; }
+    const problems = seats.map((_, i) => answerProblem(questions, attendee(i)));
+    const missing = problems.findIndex(Boolean);
+    if (missing >= 0) { const p = problems[missing]!; setError(`${p.reason === 'invalid' ? 'Revisa' : 'Falta responder'} «${p.label}» en la entrada ${missing + 1}.`); return; }
+    // Con fecha de nacimiento, la edad se calcula al día del evento (el servidor hace lo mismo).
+    if (e.details.minimumAge != null && birthQ) {
+      const young = seats.findIndex((_, i) => { const b = attendee(i).answers[birthQ.id]; return typeof b === 'string' && ageAt(b, e.startsAt) < e.details.minimumAge!; });
+      if (young >= 0) { setError(`La edad mínima es ${e.details.minimumAge} años (entrada ${young + 1}).`); return; }
+    }
     setBusy(true);
     try {
       if (!requestKey.current) requestKey.current = Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, '0')).join('');
       const items = seats.map((t, i) => {
         const a = attendee(i); const self = i === 0 && a.self;
         return { ...(t.id && t.id !== FREE_KEY ? { ticketTypeId: t.id } : {}), firstName: self ? buyer.firstName : a.firstName, lastName: self ? buyer.lastName : a.lastName,
-          ...(a.age ? { age: Number(a.age) } : {}), ...(questions.length ? { answers: a.answers } : {}) };
+          ...(a.age && !birthQ ? { age: Number(a.age) } : {}), ...(questions.length ? { answers: answersToSend(questions, a.answers) } : {}) };
       });
       const r: Receipt = await post(`/public-events/${encodeURIComponent(e.slug)}/registrations`, {
         firstName: buyer.firstName, lastName: buyer.lastName, email: buyer.email, phone: buyer.phone, campusId: Number(buyer.campusId), consent: buyer.consent,
@@ -153,6 +159,7 @@ export function EventRegistrationForm({ event: e }: { event: PublicEvent }) {
       {extra?.hint && <small>{extra.hint}</small>}
     </label>
   );
+  const birthQ = questions.find((q) => q.type === 'birthdate');
   const askPerson = seats.length > 1 || questions.length > 0 || e.details.minimumAge != null;
   const total = paid ? (sum.count ? (sum.total > 0 ? money(sum.total) : 'Sin costo') : '—') : 'Gratis';
 
@@ -229,18 +236,33 @@ export function EventRegistrationForm({ event: e }: { event: PublicEvent }) {
                     <label className={c.field}><span>Nombre</span><input aria-label={`Nombre (entrada ${i + 1})`} required maxLength={80} value={a.firstName} onChange={(ev) => setAttendee(i, { firstName: ev.target.value })} /></label>
                     <label className={c.field}><span>Apellido</span><input aria-label={`Apellido (entrada ${i + 1})`} required maxLength={80} value={a.lastName} onChange={(ev) => setAttendee(i, { lastName: ev.target.value })} /></label>
                   </>}
-                  {e.details.minimumAge != null && (
+                  {e.details.minimumAge != null && !birthQ && (
                     <label className={c.field}><span>Edad</span>
                       <input aria-label={`Edad (entrada ${i + 1})`} type="number" inputMode="numeric" required min={e.details.minimumAge} max={120} value={a.age} onChange={(ev) => setAttendee(i, { age: ev.target.value })} />
                       <small>Desde {e.details.minimumAge} años.</small></label>
                   )}
-                  {questions.map((q) => q.type === 'yesno'
-                    ? <label key={q.id} className={`${c.consent} ${c.wide}`}><input type="checkbox" required={q.required} checked={a.answers[q.id] === true} onChange={(ev) => setAttendee(i, { answers: { ...a.answers, [q.id]: ev.target.checked } })} /><span>{q.label}</span></label>
-                    : <label key={q.id} className={`${c.field} ${c.wide}`}><span>{q.label}{!q.required && <small> · Opcional</small>}</span>
-                      {q.type === 'select'
-                        ? <select aria-label={`${q.label} (entrada ${i + 1})`} required={q.required} value={String(a.answers[q.id] ?? '')} onChange={(ev) => setAttendee(i, { answers: { ...a.answers, [q.id]: ev.target.value } })}><option value="">Elige una opción</option>{(q.options ?? []).map((o) => <option key={o}>{o}</option>)}</select>
-                        : <input aria-label={`${q.label} (entrada ${i + 1})`} required={q.required} maxLength={500} value={String(a.answers[q.id] ?? '')} onChange={(ev) => setAttendee(i, { answers: { ...a.answers, [q.id]: ev.target.value } })} />}
-                    </label>)}
+                  {visibleQuestions(questions, a.answers).map((q) => {
+                    const value = String(a.answers[q.id] ?? '');
+                    const set = (v: string | boolean) => setAttendee(i, { answers: { ...a.answers, [q.id]: v } });
+                    const label = `${q.label} (entrada ${i + 1})`;
+                    if (q.type === 'yesno') return <label key={q.id} className={`${c.consent} ${c.wide}`}><input type="checkbox" aria-label={label} required={q.required} checked={a.answers[q.id] === true} onChange={(ev) => set(ev.target.checked)} /><span>{q.label}</span></label>;
+                    const bad = q.type === 'rut' && value.trim().length > 4 && !rutOrPassport(value);
+                    return (
+                      <label key={q.id} className={`${c.field} ${q.type === 'birthdate' || q.type === 'phone' || q.type === 'rut' ? '' : c.wide}`}><span>{q.label}{!q.required && <small> · Opcional</small>}</span>
+                        {q.type === 'select'
+                          ? <select aria-label={label} required={q.required} value={value} onChange={(ev) => set(ev.target.value)}><option value="">Elige una opción</option>{(q.options ?? []).map((o) => <option key={o}>{o}</option>)}</select>
+                          : q.type === 'birthdate'
+                            ? <input aria-label={label} type="date" required={q.required} max={new Date().toISOString().slice(0, 10)} min="1900-01-01" value={value} onChange={(ev) => set(ev.target.value)} />
+                            : q.type === 'phone'
+                              ? <input aria-label={label} type="tel" autoComplete="tel" inputMode="tel" required={q.required} maxLength={25} placeholder="+56 9 1234 5678" value={value} onChange={(ev) => set(ev.target.value)} />
+                              : q.type === 'rut'
+                                ? <input aria-label={label} required={q.required} maxLength={20} autoCapitalize="characters" placeholder="12.345.678-9" aria-invalid={bad || undefined} value={value} onChange={(ev) => set(ev.target.value)} onBlur={() => { const r = rutOrPassport(value); if (r && r !== value) set(r); }} />
+                                : <input aria-label={label} required={q.required} maxLength={500} value={value} onChange={(ev) => set(ev.target.value)} />}
+                        {bad && <small className={c.qtyNote} role="alert">Revisa el RUT: el dígito verificador no coincide. Si es pasaporte, escríbelo con sus letras.</small>}
+                        {q.type === 'birthdate' && e.details.minimumAge != null && <small>Desde {e.details.minimumAge} años.</small>}
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
             );

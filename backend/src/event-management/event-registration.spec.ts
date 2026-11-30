@@ -45,6 +45,12 @@ describe('Inscripciones',()=>{
   const pipe=new ValidationPipe({whitelist:true,forbidNonWhitelisted:true,transform:true});
   for(const body of [{...dto,amount:0},{...dto,status:'confirmed'},{...dto,consent:false},{...dto,email:'invalid'},{...dto,items:[]},{...dto,items:Array(11).fill(item())},{...dto,items:[{...item(),price:0}]}])await expect(pipe.transform(body,{type:'body',metatype:RegistrationDto})).rejects.toThrow();
  });
+ it('con fecha de nacimiento, la edad se calcula al día del evento y se exige la mínima',async()=>{
+  const details={minimumAge:18,questions:[{id:'nace0001',label:'Fecha de nacimiento',type:'birthdate',required:true}]};
+  const ok=setup({details});await ok.service.register('free',{...dto,items:[item({answers:{nace0001:'1990-05-20'}})]});
+  expect(ok.store.tickets[0].participant.age).toBeGreaterThanOrEqual(36);expect(ok.store.tickets[0].answers).toEqual({nace0001:'1990-05-20'});
+  await expect(setup({details}).service.register('free',{...dto,items:[item({age:40,answers:{nace0001:'2015-01-01'}})]})).rejects.toThrow(/edad mínima es 18/);
+ });
  it('confirma un evento gratuito y no solicita pago',async()=>{const x=setup();const result=await x.service.register('free',dto);expect(result.status).toBe('confirmed');expect(result.amount).toBe(0);expect(result.tickets[0].code).toBe(x.store.tickets[0].id);expect(x.query.mock.calls.some(([sql])=>sql.includes('event_programs WHERE slug=$1 FOR UPDATE'))).toBe(true);});
  it('rechaza el último cupo ocupado o usa lista de espera sin emitir entrada',async()=>{
   await expect(setup({count:1}).service.register('full',dto)).rejects.toThrow(/agotaron/);

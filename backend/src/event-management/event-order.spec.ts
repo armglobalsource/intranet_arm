@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { describe, expect, it, vi } from 'vitest';
 import { ValidationPipe } from '@nestjs/common';
-import { cleanAnswers, codeProblem, lineDiscount, priceOrder, saleState, ticketSummary } from './event-order.rules';
+import { ageAt, cleanAnswers, cleanRutOrPassport, codeProblem, formatRut, lineDiscount, priceOrder, saleState, ticketSummary } from './event-order.rules';
 import { EventDiscountCodeDto, SaveEventProgramDto } from './event-program.dto';
 import { EventProgramService } from './event-program.service';
 import { validateEventProgram } from './event-program.rules';
@@ -119,5 +119,50 @@ describe('Editor: entradas, preguntas y códigos',()=>{
   expect(await service.saveCode(admin,'e',ok as any)).toMatchObject({code:'FAMILIA-2027',value:20,uses:0});
   await expect(service.saveCode(admin,'e',{...ok,value:120} as any)).rejects.toThrow(/100/);
   await expect(service.saveCode({sub:9,campusId:99,permissions:['eventos:manageCampus']},'e',ok as any)).rejects.toThrow();
+ });
+});
+
+describe('declaraciones y datos del asistente (como el formulario del retiro)', () => {
+ const q:any[]=[
+  {id:'rut00001',label:'RUT o pasaporte',type:'rut',required:true},
+  {id:'nace0001',label:'Fecha de nacimiento',type:'birthdate',required:true},
+  {id:'tel00001',label:'Teléfono',type:'phone',required:false},
+  {id:'aler0001',label:'¿Tienes alguna alergia?',type:'select',options:['No','Sí'],required:true},
+  {id:'deta0001',label:'Descríbela(s) brevemente',type:'text',required:true,showIf:{questionId:'aler0001',equals:'Sí'}},
+  {id:'decl0001',label:'Declaro que toda la información entregada es verdadera y completa.',type:'yesno',required:true},
+ ];
+ const now=Date.parse('2026-11-30T12:00:00Z');
+ const base={rut00001:'12.345.678-5',nace0001:'1990-05-20',aler0001:'No',decl0001:true};
+ it('valida el RUT con su dígito verificador y acepta pasaportes',()=>{
+  expect(formatRut('123456785')).toBe('12.345.678-5');
+  expect(formatRut('12.345.678-4')).toBeNull();
+  expect(formatRut('7.654.321-6')).toBe('7.654.321-6');
+  expect(cleanRutOrPassport(' 12345678-5 ')).toBe('12.345.678-5');
+  expect(cleanRutOrPassport('ab 123456')).toBe('AB123456');
+  expect(cleanRutOrPassport('1234')).toBeNull();
+  expect(cleanAnswers(q,{...base,rut00001:'123456785'},'x',now).rut00001).toBe('12.345.678-5');
+  expect(()=>cleanAnswers(q,{...base,rut00001:'12.345.678-4'},'la entrada 1',now)).toThrow('Revisa el RUT o pasaporte de la entrada 1');
+ });
+ it('la pregunta condicional solo se pide (y se guarda) si se respondió «Sí»',()=>{
+  expect(cleanAnswers(q,{...base,deta0001:'no debería quedar'},'x',now)).toEqual({rut00001:'12.345.678-5',nace0001:'1990-05-20',aler0001:'No',decl0001:true});
+  expect(()=>cleanAnswers(q,{...base,aler0001:'Sí'},'x',now)).toThrow('Responde «Descríbela(s) brevemente» para x');
+  expect(cleanAnswers(q,{...base,aler0001:'Sí',deta0001:'Celíaco'},'x',now).deta0001).toBe('Celíaco');
+ });
+ it('la declaración es obligatoria y la fecha de nacimiento debe ser real',()=>{
+  expect(()=>cleanAnswers(q,{...base,decl0001:false},'x',now)).toThrow('Confirma');
+  for(const bad of ['1990-02-30','2027-01-01','20-05-1990','1890-01-01'])expect(()=>cleanAnswers(q,{...base,nace0001:bad},'x',now)).toThrow('Revisa la fecha de nacimiento');
+  expect(()=>cleanAnswers(q,{...base,tel00001:'abc'},'x',now)).toThrow('Revisa el teléfono');
+  expect(ageAt('2010-11-14','2026-11-13T11:00:00Z')).toBe(15);
+  expect(ageAt('2010-11-13','2026-11-13T11:00:00Z')).toBe(16);
+ });
+ it('el editor rechaza condiciones que no apuntan a una pregunta anterior de opciones',()=>{
+  const program=(questions:any[])=>({version:1,title:'Retiro',slug:'retiro',categoryId:null,campusId:10,organizerId:3,startsAt:'2027-01-10T09:00:00-03:00',endsAt:'2027-01-10T18:00:00-03:00',status:'draft',registrationStatus:'pending',campusIds:[10],capacity:null,ticketTypes:[],
+   details:{summary:'',description:'',bannerUrl:'',color:'#102b40',timezone:'America/Santiago',modality:'onsite',location:'',address:'',waitlist:false,conditions:'',cancellationPolicy:'',pricing:'free',faqs:[],questions}}) as any;
+  expect(()=>validateEventProgram(program(q))).not.toThrow();
+  expect(()=>validateEventProgram(program([q[4],q[3]]))).toThrow('debe usar una pregunta anterior');
+  expect(()=>validateEventProgram(program([q[3],{...q[4],showIf:{questionId:'aler0001',equals:'Quizás'}}]))).toThrow('debe usar una pregunta anterior');
+  expect(()=>validateEventProgram(program([q[1],{...q[1],id:'nace0002'}]))).toThrow('una sola pregunta de fecha de nacimiento');
+  expect(()=>validateEventProgram(program([{...q[0],label:'x'.repeat(250)}]))).toThrow('muy larga');
+  expect(()=>validateEventProgram(program([{...q[5],label:'Declaro '.repeat(50)}]))).not.toThrow();
  });
 });

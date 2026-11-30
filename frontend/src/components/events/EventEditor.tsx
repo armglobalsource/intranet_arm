@@ -302,12 +302,12 @@ function EditorForm({ initial, options, onReload }: { initial: EventProgram; opt
               </Card>
               <Card icon={<CalendarDays size={18} />} title="¿Cuándo y quién puede inscribirse?" text="Sin fechas, se puede inscribir desde que publicas hasta el inicio del evento.">
                 {dateField('Abrir inscripciones desde', 'registrationOpensAt', 'Vacío: desde que publicas.')}{dateField('Cerrar inscripciones el', 'registrationClosesAt', d.pricing === 'paid' ? 'También cierra las compras nuevas.' : 'Vacío: hasta el inicio del evento.')}
-                <Field title="Edad mínima" hint="Opcional. Se pide la edad de cada asistente."><input type="number" min={0} max={120} value={d.minimumAge ?? ''} onChange={(e) => detail('minimumAge', e.target.value ? Number(e.target.value) : null)} /></Field>
+                <Field title="Edad mínima" hint={(d.questions ?? []).some((q) => q.type === 'birthdate') ? 'Opcional. Se calcula con la fecha de nacimiento al día del evento.' : 'Opcional. Se pide la edad de cada asistente.'}><input type="number" min={0} max={120} value={d.minimumAge ?? ''} onChange={(e) => detail('minimumAge', e.target.value ? Number(e.target.value) : null)} /></Field>
                 <label className={`${s.check} ${s.wide}`}><input type="checkbox" checked={d.waitlist} onChange={(e) => detail('waitlist', e.target.checked)} />Abrir lista de espera cuando se agoten los cupos</label>
                 {d.waitlist && <p className={x.help + ' ' + s.wide}>Cuando se libera un cupo pasa solo a la siguiente persona{d.pricing === 'paid' ? ', que recibe 24 horas para pagar' : ''}.</p>}
               </Card>
               <Card icon={<Users size={18} />} title="Datos de cada asistente" text="Siempre se pide nombre y apellido. Agrega lo que necesites: talla de polera, alergias, contacto de emergencia…">
-                <QuestionsEditor questions={d.questions ?? []} onChange={(next) => detail('questions', next)} />
+                <QuestionsEditor questions={d.questions ?? []} onChange={(next) => detail('questions', next)} eventTitle={event.title} paid={d.pricing === 'paid'} />
               </Card>
               <Card icon={<Mail size={18} />} title="Correos y cambios" text="Las entradas llegan por correo con la portada y el color del evento.">
                 <Field title="Nombre del remitente" hint="Ej.: AR Hombres. Vacío: Ecosistema ARM."><input maxLength={80} value={d.senderName ?? ''} onChange={(e) => detail('senderName', e.target.value)} placeholder="AR Hombres" /></Field>

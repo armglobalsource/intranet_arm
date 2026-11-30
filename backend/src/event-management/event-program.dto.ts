@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsISO8601, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsISO8601, IsNumber, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 
 export class EventCategoryDto {
  @IsString() @MinLength(1) @MaxLength(80) name: string;
@@ -25,10 +25,12 @@ export class EventTicketTypeDto {
 /** Pregunta que responde cada asistente al inscribirse. */
 export class EventQuestionDto {
  @Matches(/^[a-z0-9]{4,16}$/) id: string;
- @IsString() @MinLength(1) @MaxLength(200) label: string;
- @IsIn(['text','select','yesno']) type: 'text'|'select'|'yesno';
+ @IsString() @MinLength(1) @MaxLength(500) label: string;
+ @IsIn(['text','select','yesno','rut','birthdate','phone']) type: 'text'|'select'|'yesno'|'rut'|'birthdate'|'phone';
  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({each:true}) @MaxLength(80,{each:true}) options?: string[];
  @IsBoolean() required: boolean;
+ /** Mostrar solo si otra pregunta anterior tiene este valor (p. ej. «Sí» en alergias). Se valida en las reglas del evento. */
+ @IsOptional() @IsObject() showIf?: {questionId:string;equals:string|boolean}|null;
 }
 /** Código de descuento o de acceso a entradas ocultas (descuento 0). */
 export class EventDiscountCodeDto {
