@@ -105,11 +105,13 @@ export function ManualEstadisticasClient() {
         <h2 id="quien-t" className={h2}>1. Quién hace qué</h2>
         <p>Solo los reportes <strong>aprobados</strong> (subidos) cuentan en los indicadores. El equipo de Estadísticas administra el módulo, pero no aprueba.</p>
         <Table head={['Rol', 'Personas', 'Qué hace', 'Qué no hace']} rows={[
-          ['Equipo de Estadísticas', 'Rubén Albornoz, Romina Basil, Camila Alarcón', 'Ve todos los campus, registra reportes pendientes, corrige reportes aprobados, escribe notas de contexto y envía el reporte semanal', 'Aprobar reportes'],
+          ['Estadísticas · Reporte final', 'Rubén Albornoz y Camila Alarcón', 'Revisan, analizan y envían el reporte semanal; leen indicadores y proyecciones de todos los campus', 'Aprobar reportes'],
+          ['Estadísticas · Seguimiento de reportes', 'Romina Basil', 'Revisa faltantes y pendientes en Control de reportes, pide los reportes a cada campus y corrige las inconsistencias confirmadas con el campus', 'Aprobar reportes'],
           ['Administrador de campus', 'Uno o más por campus', 'Revisa los reportes de su campus: los sube (aprueba) o los devuelve con una observación', 'Ver otros campus'],
           ['Líder de voluntarios', 'Cada encuentro', 'Registra el reporte del encuentro y corrige lo que le devuelven', 'Modificar un reporte ya aprobado'],
           ['Administrador del sistema', 'TI', 'Da o quita acceso al equipo de Estadísticas', '—'],
         ]} />
+        <p>Los tres tienen los mismos permisos en la plataforma; la división es de responsabilidades. Romi deja los datos listos el <strong>lunes</strong> y Rubén y Cami cierran y envían el reporte el <strong>martes</strong>.</p>
         <ReportFlow />
         <p className="text-xs text-slate-500">Un reporte devuelto vuelve al líder; el equipo carga pendientes y corrige lo aprobado sin sacarlo de los indicadores.</p>
       </section>
@@ -168,7 +170,7 @@ export function ManualEstadisticasClient() {
 
       <section id="corregir" aria-labelledby="corregir-t" className={card}>
         <h2 id="corregir-t" className={h2}>5. Corregir un dato ya aprobado</h2>
-        <p>El equipo corrige una cifra aprobada directamente, sin que el campus reenvíe el reporte: por ejemplo, Auditorio quedó en 15 y era 20.</p>
+        <p>Romi, a cargo del seguimiento, corrige una cifra aprobada directamente, sin que el campus reenvíe el reporte: por ejemplo, Auditorio quedó en 15 y era 20. Rubén y Cami también pueden hacerlo si lo detectan al revisar el reporte final.</p>
         <ol className={ol}>
           <li>Abre {go('registros', 'Registros')} y busca el reporte por campus, encuentro, predicador o fecha.</li>
           <li>Pulsa <strong>Corregir</strong> al final de la fila.</li>
@@ -243,14 +245,15 @@ export function ManualEstadisticasClient() {
 
       <section id="rutina" aria-labelledby="rutina-t" className={card}>
         <h2 id="rutina-t" className={h2}>10. Rutina semanal</h2>
-        <p>Una propuesta para que cada semana cierre completa y con datos confiables; ajusten días y responsables en la reunión.</p>
-        <Table head={['Cuándo', 'Qué hacer']} rows={[
-          ['Lunes', 'En Control de reportes, revisar los faltantes de la semana cerrada y pedirlos a cada campus'],
-          ['Lunes', 'Confirmar con los administradores de campus que aprueben lo que está Por revisar'],
-          ['Martes', 'Corregir los datos mal digitados y agregar notas de contexto a las semanas inusuales'],
-          ['Martes', 'Revisar el Reporte semanal sin pendientes y enviarlo por correo'],
-          ['Una vez al mes', 'Revisar Calidad de datos y Proyecciones por campus'],
+        <p>Romi deja los datos listos el lunes; Rubén y Cami cierran y envían el reporte el martes.</p>
+        <Table head={['Cuándo', 'Quién', 'Qué hacer']} rows={[
+          ['Lunes', 'Romi', 'En Control de reportes, revisar los faltantes de la semana cerrada y pedirlos a cada campus'],
+          ['Lunes', 'Romi', 'Recordar a los administradores de campus que aprueben lo que está Por revisar'],
+          ['Lunes', 'Romi', 'Confirmar las inconsistencias con el campus, corregirlas y agregar notas de contexto a las semanas inusuales'],
+          ['Martes', 'Rubén y Cami', 'Revisar el Reporte semanal sin pendientes, analizarlo y enviarlo por correo'],
+          ['Una vez al mes', 'Rubén y Cami', 'Revisar Calidad de datos y Proyecciones por campus'],
         ]} />
+        <p>Una corrección hecha después del envío deja desactualizado el reporte ya enviado: avísenlo en el grupo.</p>
       </section>
 
       <section id="problemas" aria-labelledby="problemas-t" className={card}>

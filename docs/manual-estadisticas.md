@@ -11,7 +11,10 @@ Entrada: **Ecosistema ARM → Estadísticas** (https://ecosistema.armglobal.org/
 | --- | --- |
 | Líder de voluntarios | Registra el reporte de cada encuentro de su campus. |
 | Administrador de campus | Revisa el reporte y lo **sube** (aprueba), o lo devuelve con una observación. Solo lo subido cuenta en los indicadores. |
-| Equipo de Estadísticas | Ve todos los campus, registra reportes pendientes, **corrige cifras de reportes ya subidos**, escribe **notas de contexto** y envía el reporte semanal. No aprueba reportes. |
+| Estadísticas · Reporte final (Rubén Albornoz y Camila Alarcón) | Revisan, analizan y envían el **reporte semanal**; leen indicadores y proyecciones. No aprueban reportes. |
+| Estadísticas · Seguimiento de reportes (Romina Basil) | Revisa faltantes y pendientes en Control de reportes, pide los reportes a cada campus y **corrige las inconsistencias** confirmadas con el campus. No aprueba reportes. |
+
+Los tres tienen los mismos permisos; la división es de responsabilidades. Romi deja los datos listos el lunes y Rubén y Cami envían el reporte el martes.
 
 ## 2. Primer ingreso
 
