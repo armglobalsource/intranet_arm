@@ -1,13 +1,15 @@
 // Jesús en estilo figura tierna (dibujo original en SVG): pelo y barba café, sonrisa,
 // túnica blanca con banda roja «Jesús te ama» y brazos abiertos.
-// Animación: salta con rebote, abre y cierra los brazos como un abrazo, parpadea,
-// mueve la cabeza y respira. Los corazones suben por detrás.
+// Modos: «walk» camina (pasos, brazos que se balancean, saltito), «erase» camina borrando
+// con la mano derecha, «hug» abre y cierra los brazos como un abrazo. Siempre parpadea.
 
 import type { CSSProperties } from 'react';
 import j from './jesus-character.module.css';
 
 const SKIN = '#f6c9a4', SKIN_SHADE = '#e9ad86', HAIR = '#5b3a26', HAIR_DARK = '#4a2e1d';
 const ROBE = '#f8f5f2', ROBE_SHADE = '#e6dfd8', SASH = '#d62839', SASH_DARK = '#b51f2e';
+
+export type JesusMode = 'walk' | 'erase' | 'hug';
 
 /** Posición, retraso, tamaño y color de cada corazón (fijos: la animación es igual cada vez). */
 const HEARTS = [
@@ -27,9 +29,9 @@ export function FloatingHearts() {
   );
 }
 
-export function JesusCharacter() {
+export function JesusCharacter({ mode = 'hug', className = '' }: { mode?: JesusMode; className?: string }) {
   return (
-    <div className={j.wrap}>
+    <div className={`${j.wrap} ${j[mode]} ${className}`}>
       <svg className={j.svg} viewBox="0 0 300 380" role="img" aria-label="Jesús con los brazos abiertos">
         <ellipse className={j.shadow} cx="150" cy="368" rx="66" ry="8" fill="#000" opacity=".28" />
         <g className={j.bob}>
@@ -41,12 +43,17 @@ export function JesusCharacter() {
           </g>
           <g className={j.armR}>
             <path d="M182 158 C204 158 226 148 242 130 L256 146 C242 170 216 190 186 198 Z" fill={ROBE} stroke={ROBE_SHADE} strokeWidth="2" strokeLinejoin="round" />
+            {/* Borrador de pizarra en la mano: solo se ve mientras borra. */}
+            <g className={j.eraser}>
+              <rect x="240" y="96" width="34" height="44" rx="7" fill="#3b82f6" stroke="#1d4ed8" strokeWidth="2" />
+              <rect x="240" y="126" width="34" height="14" rx="5" fill="#fef3c7" stroke="#e5d3a1" strokeWidth="2" />
+            </g>
             <ellipse cx="255" cy="133" rx="14" ry="16" transform="rotate(30 255 133)" fill={SKIN} />
             <circle cx="242" cy="122" r="6" fill={SKIN} />
           </g>
-          {/* Pies */}
-          <rect x="112" y="324" width="34" height="36" rx="14" fill={SKIN} />
-          <rect x="154" y="324" width="34" height="36" rx="14" fill={SKIN} />
+          {/* Pies: se alternan al caminar. */}
+          <rect className={j.footL} x="112" y="324" width="34" height="36" rx="14" fill={SKIN} />
+          <rect className={j.footR} x="154" y="324" width="34" height="36" rx="14" fill={SKIN} />
           {/* Túnica y banda */}
           <path d="M96 178 C96 158 110 150 126 150 L174 150 C190 150 204 158 204 178 L210 322 C210 334 202 340 190 340 L110 340 C98 340 90 334 90 322 Z" fill={ROBE} stroke={ROBE_SHADE} strokeWidth="2" />
           <path d="M150 156 L150 336" stroke={ROBE_SHADE} strokeWidth="2" opacity=".6" />

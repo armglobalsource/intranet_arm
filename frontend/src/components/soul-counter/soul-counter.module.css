@@ -10,8 +10,9 @@
 
 .brand { position: absolute; top: 4vh; left: 0; right: 0; margin: 0; font-size: clamp(.75rem, 1.15vw, 1.3rem); font-weight: 600; letter-spacing: .42em; color: rgba(255, 255, 255, .55); }
 .title { margin: 0; max-width: 18em; font-size: clamp(1.4rem, 3.4vw, 4.2rem); font-weight: 600; line-height: 1.15; color: rgba(255, 255, 255, .92); }
+.numberWrap { position: relative; margin: 1.5vh 0 1vh; }
 .number {
-  margin: 1.5vh 0 1vh; font-size: clamp(5rem, 19vw, 26rem); font-weight: 800; line-height: 1;
+  margin: 0; font-size: clamp(5rem, 19vw, 26rem); font-weight: 800; line-height: 1;
   letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: #fff;
   text-shadow: 0 0 40px rgba(253, 224, 71, .3), 0 0 120px rgba(253, 224, 71, .14);
   transition: color .8s ease;
@@ -24,31 +25,28 @@
 .offline { color: #fca5a5; }
 .fullscreen { position: absolute; top: 3vh; right: 3vw; padding: .6em 1em; border: 1px solid rgba(255, 255, 255, .3); border-radius: 999px; background: rgba(0, 0, 0, .3); color: #fff; font: inherit; font-size: clamp(.75rem, 1vw, 1rem); cursor: pointer; }
 
-/* Celebración: aparece Jesús animado, se anuncia cuánto subió y luego el número cuenta hacia arriba. */
-.party {
-  position: absolute; inset: 0; z-index: 2;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh;
-  background: radial-gradient(ellipse at 50% 40%, rgba(40, 52, 90, .96) 0%, rgba(5, 9, 20, .97) 70%);
-  animation: partyIn 8s ease forwards; pointer-events: none;
+/* Celebración (10 s, igual que PARTY_MS): Jesús entra caminando (0–1,8 s), cruza el número borrándolo
+   y deja escrito el nuevo (1,8–4 s), se queda abrazando (4–7 s) y sale caminando (7–10 s). */
+.swap { position: relative; }
+.oldNumber { animation: wipeOld 10s linear both; }
+.newNumber { position: absolute; inset: 0; color: #fde68a; text-shadow: 0 0 40px rgba(253, 224, 71, .55), 0 0 120px rgba(253, 224, 71, .25); animation: writeNew 10s linear both; }
+/* La mano con el borrador marca la línea donde termina el número viejo y empieza el nuevo. */
+.walker { position: absolute; z-index: 2; bottom: -42%; height: 150%; animation: walkPath 10s linear both, standAside 10s linear both; pointer-events: none; }
+.caption {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: .15em .5em;
+  margin: 0; max-width: 90vw; font-size: clamp(1.1rem, 2.6vw, 3.2rem); font-weight: 700; color: #fff;
+  animation: captionIn 10s ease both;
 }
-.rays {
-  position: absolute; top: 38%; left: 50%; width: 170vmax; height: 170vmax; translate: -50% -50%;
-  background: repeating-conic-gradient(from 0deg, rgba(253, 224, 71, .16) 0deg 3deg, transparent 3deg 12deg);
-  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 55%);
-  mask-image: radial-gradient(circle, #000 0%, transparent 55%);
-  animation: spin 60s linear infinite;
-}
-.glow { position: absolute; top: 34%; left: 50%; width: 70vmin; height: 70vmin; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 244, 200, .55) 0%, rgba(253, 224, 71, .18) 40%, transparent 70%); animation: breathe 3s ease-in-out infinite; }
-.plus { position: relative; margin: 0; font-size: clamp(3rem, 10vw, 13rem); font-weight: 800; line-height: 1; color: #fde68a; text-shadow: 0 0 40px rgba(253, 224, 71, .5); font-variant-numeric: tabular-nums; animation: pop .8s 1.3s cubic-bezier(.2, 1.4, .4, 1) both; }
-.phrase { position: relative; margin: 0; font-size: clamp(1.3rem, 3.3vw, 4rem); font-weight: 700; color: #fff; animation: fadeUp 1s 1.7s ease both; }
-.where { position: relative; margin: 0; font-size: clamp(1rem, 2vw, 2.4rem); color: rgba(255, 255, 255, .75); animation: fadeUp 1s 2.1s ease both; }
+.caption strong { font-size: 1.6em; line-height: 1; color: #fde68a; text-shadow: 0 0 30px rgba(253, 224, 71, .5); font-variant-numeric: tabular-nums; }
+.caption em { font-style: normal; font-weight: 600; color: rgba(255, 255, 255, .72); }
 
-@keyframes partyIn { 0% { opacity: 0; } 10% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes spin { to { rotate: 360deg; } }
-@keyframes breathe { 50% { scale: 1.08; opacity: .85; } }
-@keyframes pop { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(2vh); } to { opacity: 1; transform: none; } }
+@keyframes walkPath { 0% { left: -30vw; } 18% { left: 0%; } 40% { left: 100%; } 70% { left: 100%; } 100% { left: calc(100% + 45vw); } }
+@keyframes standAside { 0%, 40% { translate: -85% 0; } 46%, 100% { translate: -25% 0; } }
+@keyframes wipeOld { 0%, 18% { clip-path: inset(-30% -20% -30% -20%); } 40%, 100% { clip-path: inset(-30% -20% -30% 100%); } }
+@keyframes writeNew { 0%, 18% { clip-path: inset(-30% 100% -30% 0); } 40%, 100% { clip-path: inset(-30% -20% -30% -20%); } }
+@keyframes captionIn { 0%, 38% { opacity: 0; transform: translateY(1.5vh); } 44%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .rays, .glow, .plus, .phrase, .where { animation: none; }
+  .walker { display: none; }
+  .oldNumber, .newNumber, .caption { animation: none; }
 }

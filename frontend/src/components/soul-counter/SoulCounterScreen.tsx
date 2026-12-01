@@ -2,18 +2,19 @@
 
 // Pantalla para las TV de los campus: total de personas que han recibido a Jesús desde 2020.
 // Consulta cada 20 segundos; cuando un campus sube reportes aprobados y el total crece,
-// aparece Jesús animado con los brazos abiertos, se anuncia cuánto subió y el número cuenta hacia arriba.
+// Jesús entra caminando, borra el número al pasar y deja escrito el nuevo; luego abre los brazos,
+// suben corazones y se anuncia cuánto subió y en qué campus. Después sale caminando.
 // ?campus=santiago muestra además el aporte de ese campus · ?prueba=1 reproduce la celebración al abrir.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { celebrationText, findCampus, formatCount, increments, type SoulCount } from '@/lib/soul-counter';
 import s from './soul-counter.module.css';
-import { FloatingHearts, JesusCharacter } from './JesusCharacter';
+import { FloatingHearts, JesusCharacter, type JesusMode } from './JesusCharacter';
 
 const POLL_MS = 20_000;
-/** La celebración dura 8 s; el número empieza a contar cuando se va. */
-const PARTY_MS = 8_000, COUNT_AT_MS = 6_600, COUNT_MS = 3_200;
+/** Celebración de 10 s (mismos tiempos que la animación walkPath del CSS): entra, borra, abraza y sale. */
+const PARTY_MS = 10_000, ERASE_AT_MS = 1_800, HUG_AT_MS = 4_000, EXIT_AT_MS = 7_000;
 const ENDPOINT = '/api/v1/public/contador-almas';
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -25,7 +26,8 @@ export function SoulCounterScreen() {
   const [data, setData] = useState<SoulCount | null>(null);
   const [shown, setShown] = useState<{ total: number; campus: number }>({ total: 0, campus: 0 });
   const [counting, setCounting] = useState(false);
-  const [party, setParty] = useState<{ key: number; delta: number; campus: string[] } | null>(null);
+  const [party, setParty] = useState<{ key: number; delta: number; campus: string[]; from: number; to: number } | null>(null);
+  const [phase, setPhase] = useState<JesusMode>('walk');
   const [failures, setFailures] = useState(0);
   const [idle, setIdle] = useState(false);
   const last = useRef<SoulCount | null>(null);
@@ -55,9 +57,15 @@ export function SoulCounterScreen() {
 
   const celebrate = useCallback((prev: SoulCount, next: SoulCount) => {
     const inc = increments(prev, next);
-    setParty({ key: Date.now(), delta: inc.delta, campus: inc.campus.map((c) => c.nombre) });
-    later(() => countTo({ total: next.total, campus: campusTotal(next) }, COUNT_MS), reduced.current ? 0 : COUNT_AT_MS);
-    later(() => setParty(null), reduced.current ? 4000 : PARTY_MS);
+    const target = { total: next.total, campus: campusTotal(next) };
+    setParty({ key: Date.now(), delta: inc.delta, campus: inc.campus.map((c) => c.nombre), from: prev.total, to: next.total });
+    if (reduced.current) { countTo(target, 0); setPhase('hug'); later(() => setParty(null), 6000); return; }
+    setPhase('walk');
+    later(() => setPhase('erase'), ERASE_AT_MS);
+    // Terminó de escribir el número nuevo: abre los brazos y la cifra del campus se pone al día.
+    later(() => { setPhase('hug'); countTo(target, 1200); }, HUG_AT_MS);
+    later(() => setPhase('walk'), EXIT_AT_MS);
+    later(() => setParty(null), PARTY_MS);
   }, [countTo, campusTotal]);
 
   const load = useCallback(async () => {
@@ -128,24 +136,32 @@ export function SoulCounterScreen() {
         <button type="button" className={s.fullscreen} onClick={() => void document.documentElement.requestFullscreen?.()}>Pantalla completa</button>
       )}
       <h1 className={s.title}>Personas que han recibido a Jesús</h1>
-      <p className={s.number} aria-label={data ? `${formatCount(data.total)} personas` : 'Cargando'}>{data ? formatCount(shown.total) : '—'}</p>
-      <p className={s.since}>Desde {year} · todos los campus de ARM Global</p>
+      <div className={s.numberWrap}>
+        {party && !reduced.current ? (
+          <div key={party.key} className={s.swap}>
+            {/* El número viejo se borra a medida que pasa Jesús; detrás queda escrito el nuevo. */}
+            <p className={`${s.number} ${s.oldNumber}`} aria-hidden="true">{formatCount(party.from)}</p>
+            <p className={`${s.number} ${s.newNumber}`} aria-label={`${formatCount(party.to)} personas`}>{formatCount(party.to)}</p>
+            <div className={s.walker}><JesusCharacter mode={phase} /></div>
+          </div>
+        ) : (
+          <p className={s.number} aria-label={data ? `${formatCount(data.total)} personas` : 'Cargando'}>{data ? formatCount(shown.total) : '—'}</p>
+        )}
+      </div>
+      {party ? (
+        <p key={party.key} className={s.caption} role="status">
+          <strong>+{formatCount(party.delta)}</strong> <span>{celebrationText(party.delta)}</span>
+          {party.campus.length > 0 && <em>{party.campus.slice(0, 4).join(' · ')}</em>}
+        </p>
+      ) : (
+        <p className={s.since}>Desde {year} · todos los campus de ARM Global</p>
+      )}
       {campus && <p className={s.campus}>Campus {campus.nombre}: <strong>{formatCount(shown.campus)}</strong></p>}
       <p className={s.footer}>
         {updated && <span>Actualizado {updated}</span>}
         {failures >= 2 && <span className={s.offline}>Sin conexión · reintentando</span>}
       </p>
-      {party && (
-        <div key={party.key} className={s.party} role="status">
-          <div className={s.rays} aria-hidden="true" />
-          <div className={s.glow} aria-hidden="true" />
-          <FloatingHearts />
-          <JesusCharacter />
-          <p className={s.plus}>+{formatCount(party.delta)}</p>
-          <p className={s.phrase}>{celebrationText(party.delta)}</p>
-          {party.campus.length > 0 && <p className={s.where}>{party.campus.slice(0, 4).join(' · ')}</p>}
-        </div>
-      )}
+      {party && (phase === 'hug' || reduced.current) && <FloatingHearts key={`h${party.key}`} />}
     </main>
   );
 }

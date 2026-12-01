@@ -1,39 +1,47 @@
-/* Jesús animado: entrada con rebote, abrazo, parpadeo, cabeza y respiración. */
-.wrap {
-  position: relative; height: 52vh; aspect-ratio: 300 / 380;
-  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .45)) drop-shadow(0 0 36px rgba(253, 224, 71, .35));
-  animation: popIn 1.15s cubic-bezier(.2, .9, .25, 1) both;
-}
+/* Jesús animado. Cada modo cambia cómo se mueven brazos, pies y cuerpo. */
+.wrap { position: relative; height: 100%; aspect-ratio: 300 / 380; filter: drop-shadow(0 14px 30px rgba(0, 0, 0, .45)) drop-shadow(0 0 30px rgba(253, 224, 71, .35)); }
 .svg { width: 100%; height: 100%; overflow: visible; }
-.bob, .shadow, .head, .armL, .armR { transform-box: view-box; }
-.bob { transform-origin: 150px 360px; animation: bob 1.4s 1.15s ease-in-out infinite alternate; }
-.shadow { transform-origin: 150px 368px; animation: shadow 1.4s 1.15s ease-in-out infinite alternate; }
-.head { transform-origin: 150px 150px; animation: tilt 2.6s 1.3s ease-in-out infinite alternate; }
-.eyes { transform-box: fill-box; transform-origin: center; animation: blink 3.6s 1.6s infinite; }
-.armL { transform-origin: 114px 172px; animation: hugL .85s .55s ease-in-out infinite alternate; }
-.armR { transform-origin: 186px 172px; animation: hugR .85s .55s ease-in-out infinite alternate; }
+.bob, .shadow, .head, .armL, .armR, .footL, .footR { transform-box: view-box; }
+.bob { transform-origin: 150px 360px; }
+.shadow { transform-origin: 150px 368px; }
+.head { transform-origin: 150px 150px; animation: tilt 2.6s ease-in-out infinite alternate; }
+.eyes { transform-box: fill-box; transform-origin: center; animation: blink 3.6s .8s infinite; }
+.armL { transform-origin: 114px 172px; }
+.armR { transform-origin: 186px 172px; }
+.footL { transform-origin: 129px 350px; }
+.footR { transform-origin: 171px 350px; }
+.eraser { display: none; }
 
-@keyframes popIn {
-  0% { opacity: 0; transform: translateY(45vh) scale(.5); }
-  55% { opacity: 1; transform: translateY(-4vh) scale(1.04, .96); }
-  72% { transform: translateY(0) scale(.93, 1.07); }
-  86% { transform: scale(1.03, .97); }
-  100% { transform: none; }
-}
-@keyframes bob { from { transform: translateY(0); } to { transform: translateY(-9px) scale(1.01, .99); } }
-@keyframes shadow { from { transform: scale(1); opacity: .28; } to { transform: scale(.86); opacity: .18; } }
+/* Caminar: saltito, pasos alternados y brazos que se balancean. */
+.walk .bob, .erase .bob { animation: hop .34s ease-in-out infinite alternate; }
+.walk .shadow, .erase .shadow { animation: shadow .34s ease-in-out infinite alternate; }
+.walk .footL, .erase .footL { animation: step .34s ease-in-out infinite alternate; }
+.walk .footR, .erase .footR { animation: step .34s -.34s ease-in-out infinite alternate; }
+.walk .armL, .erase .armL { animation: swingL .68s ease-in-out infinite alternate; }
+.walk .armR { animation: swingR .68s ease-in-out infinite alternate; }
+/* Borrar: la mano derecha frota arriba y abajo con el borrador. */
+.erase .armR { animation: scrub .2s ease-in-out infinite alternate; }
+.erase .eraser { display: inline; }
+/* Abrazo: abre y cierra los brazos y respira. */
+.hug .bob { animation: breathe 1.4s ease-in-out infinite alternate; }
+.hug .armL { animation: hugL .85s ease-in-out infinite alternate; }
+.hug .armR { animation: hugR .85s ease-in-out infinite alternate; }
+
 @keyframes tilt { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 @keyframes blink { 0%, 91%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.1); } }
+@keyframes hop { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-14px) rotate(2deg); } }
+@keyframes shadow { from { transform: scale(1); opacity: .28; } to { transform: scale(.82); opacity: .16; } }
+@keyframes step { from { transform: translateY(0) rotate(0); } to { transform: translateY(-12px) rotate(-10deg); } }
+@keyframes swingL { from { transform: rotate(-62deg); } to { transform: rotate(-30deg); } }
+@keyframes swingR { from { transform: rotate(30deg); } to { transform: rotate(62deg); } }
+@keyframes scrub { from { transform: rotate(-28deg); } to { transform: rotate(4deg); } }
+@keyframes breathe { from { transform: translateY(0); } to { transform: translateY(-9px) scale(1.01, .99); } }
 @keyframes hugL { from { transform: rotate(-24deg); } to { transform: rotate(12deg); } }
 @keyframes hugR { from { transform: rotate(24deg); } to { transform: rotate(-12deg); } }
 
-/* Corazones que suben flotando detrás de Jesús. */
-.hearts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.heart {
-  position: absolute; bottom: -8vh; line-height: 1; opacity: 0;
-  text-shadow: 0 0 18px currentColor;
-  animation: float 4.6s ease-in infinite;
-}
+/* Corazones que suben flotando. */
+.hearts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.heart { position: absolute; bottom: -8vh; line-height: 1; opacity: 0; text-shadow: 0 0 18px currentColor; animation: float 4.6s ease-in infinite; }
 .heart:nth-child(odd) { animation-name: floatAlt; }
 @keyframes float {
   0% { transform: translateY(0) scale(.6) rotate(-12deg); opacity: 0; }
@@ -47,6 +55,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wrap, .bob, .shadow, .head, .eyes, .armL, .armR, .heart { animation: none; }
+  .bob, .shadow, .head, .eyes, .armL, .armR, .footL, .footR, .heart { animation: none !important; }
   .heart { display: none; }
 }
