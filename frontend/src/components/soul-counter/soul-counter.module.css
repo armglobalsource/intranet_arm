@@ -25,28 +25,24 @@
 .offline { color: #fca5a5; }
 .fullscreen { position: absolute; top: 3vh; right: 3vw; padding: .6em 1em; border: 1px solid rgba(255, 255, 255, .3); border-radius: 999px; background: rgba(0, 0, 0, .3); color: #fff; font: inherit; font-size: clamp(.75rem, 1vw, 1rem); cursor: pointer; }
 
-/* Celebración (10 s, igual que PARTY_MS): Jesús entra caminando (0–1,8 s), cruza el número borrándolo
-   y deja escrito el nuevo (1,8–4 s), se queda abrazando (4–7 s) y sale caminando (7–10 s). */
+/* Celebración: la anima CelebrationStage con GSAP (10 s, igual que PARTY_MS). Aquí solo van los estilos. */
 .swap { position: relative; }
-.oldNumber { animation: wipeOld 10s linear both; }
-.newNumber { position: absolute; inset: 0; color: #fde68a; text-shadow: 0 0 40px rgba(253, 224, 71, .55), 0 0 120px rgba(253, 224, 71, .25); animation: writeNew 10s linear both; }
+.newNumber { position: absolute; inset: 0; color: #fde68a; text-shadow: 0 0 40px rgba(253, 224, 71, .55), 0 0 120px rgba(253, 224, 71, .25); clip-path: inset(-30% 100% -30% 0%); }
 /* La mano con el borrador marca la línea donde termina el número viejo y empieza el nuevo. */
-.walker { position: absolute; z-index: 2; bottom: -42%; height: 150%; animation: walkPath 10s linear both, standAside 10s linear both; pointer-events: none; }
+.walker { position: absolute; z-index: 3; left: 0; bottom: -42%; height: 150%; pointer-events: none; will-change: transform; }
+/* Polvo de tiza que sale del borrador. */
+.dust { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.dust span { position: absolute; left: 0; top: 0; width: 1.1vmin; height: 1.1vmin; margin: -.55vmin; border-radius: 50%; background: radial-gradient(circle, #fffbeb 0%, rgba(253, 230, 138, .7) 60%, transparent 70%); opacity: 0; }
+/* Destellos alrededor del número. */
+.sparkles { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.sparkles span { position: absolute; font-size: clamp(1.2rem, 3vw, 3.4rem); line-height: 1; color: #fde68a; text-shadow: 0 0 16px rgba(253, 224, 71, .9); opacity: 0; translate: -50% -50%; }
+/* Confeti: capa de toda la pantalla. */
+.confetti { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; perspective: 600px; }
+.confetti span { position: absolute; left: 0; top: 0; width: 1vmin; height: 1.7vmin; opacity: 0; will-change: transform; }
 .caption {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: .15em .5em;
   margin: 0; max-width: 90vw; font-size: clamp(1.1rem, 2.6vw, 3.2rem); font-weight: 700; color: #fff;
-  animation: captionIn 10s ease both;
 }
+.caption > * { display: inline-block; }
 .caption strong { font-size: 1.6em; line-height: 1; color: #fde68a; text-shadow: 0 0 30px rgba(253, 224, 71, .5); font-variant-numeric: tabular-nums; }
 .caption em { font-style: normal; font-weight: 600; color: rgba(255, 255, 255, .72); }
-
-@keyframes walkPath { 0% { left: -30vw; } 18% { left: 0%; } 40% { left: 100%; } 70% { left: 100%; } 100% { left: calc(100% + 45vw); } }
-@keyframes standAside { 0%, 40% { translate: -85% 0; } 46%, 100% { translate: -25% 0; } }
-@keyframes wipeOld { 0%, 18% { clip-path: inset(-30% -20% -30% -20%); } 40%, 100% { clip-path: inset(-30% -20% -30% 100%); } }
-@keyframes writeNew { 0%, 18% { clip-path: inset(-30% 100% -30% 0); } 40%, 100% { clip-path: inset(-30% -20% -30% -20%); } }
-@keyframes captionIn { 0%, 38% { opacity: 0; transform: translateY(1.5vh); } 44%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .walker { display: none; }
-  .oldNumber, .newNumber, .caption { animation: none; }
-}

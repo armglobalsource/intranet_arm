@@ -10,7 +10,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { celebrationText, findCampus, formatCount, increments, type SoulCount } from '@/lib/soul-counter';
 import s from './soul-counter.module.css';
-import { FloatingHearts, JesusCharacter, type JesusMode } from './JesusCharacter';
+import { FloatingHearts, type JesusMode } from './JesusCharacter';
+import { CelebrationStage } from './CelebrationStage';
 
 const POLL_MS = 20_000;
 /** Celebración de 10 s (mismos tiempos que la animación walkPath del CSS): entra, borra, abraza y sale. */
@@ -28,6 +29,7 @@ export function SoulCounterScreen() {
   const [counting, setCounting] = useState(false);
   const [party, setParty] = useState<{ key: number; delta: number; campus: string[]; from: number; to: number } | null>(null);
   const [phase, setPhase] = useState<JesusMode>('walk');
+  const captionRef = useRef<HTMLParagraphElement>(null);
   const [failures, setFailures] = useState(0);
   const [idle, setIdle] = useState(false);
   const last = useRef<SoulCount | null>(null);
@@ -138,18 +140,13 @@ export function SoulCounterScreen() {
       <h1 className={s.title}>Personas que han recibido a Jesús</h1>
       <div className={s.numberWrap}>
         {party && !reduced.current ? (
-          <div key={party.key} className={s.swap}>
-            {/* El número viejo se borra a medida que pasa Jesús; detrás queda escrito el nuevo. */}
-            <p className={`${s.number} ${s.oldNumber}`} aria-hidden="true">{formatCount(party.from)}</p>
-            <p className={`${s.number} ${s.newNumber}`} aria-label={`${formatCount(party.to)} personas`}>{formatCount(party.to)}</p>
-            <div className={s.walker}><JesusCharacter mode={phase} /></div>
-          </div>
+          <CelebrationStage key={party.key} from={party.from} to={party.to} mode={phase} captionRef={captionRef} />
         ) : (
           <p className={s.number} aria-label={data ? `${formatCount(data.total)} personas` : 'Cargando'}>{data ? formatCount(shown.total) : '—'}</p>
         )}
       </div>
       {party ? (
-        <p key={party.key} className={s.caption} role="status">
+        <p key={party.key} ref={captionRef} className={s.caption} role="status">
           <strong>+{formatCount(party.delta)}</strong> <span>{celebrationText(party.delta)}</span>
           {party.campus.length > 0 && <em>{party.campus.slice(0, 4).join(' · ')}</em>}
         </p>

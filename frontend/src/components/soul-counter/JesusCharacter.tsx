@@ -57,13 +57,17 @@ export function JesusCharacter({ mode = 'hug', className = '' }: { mode?: JesusM
           {/* Túnica y banda */}
           <path d="M96 178 C96 158 110 150 126 150 L174 150 C190 150 204 158 204 178 L210 322 C210 334 202 340 190 340 L110 340 C98 340 90 334 90 322 Z" fill={ROBE} stroke={ROBE_SHADE} strokeWidth="2" />
           <path d="M150 156 L150 336" stroke={ROBE_SHADE} strokeWidth="2" opacity=".6" />
-          <path d="M180 150 L205 168 L116 308 C110 316 100 314 94 304 Z" fill={SASH} stroke={SASH_DARK} strokeWidth="2" strokeLinejoin="round" />
-          <text x="150" y="235" transform="rotate(-58 150 231)" textAnchor="middle" fontSize="15" fontWeight="800" fill="#fff" fontFamily="var(--font-display), system-ui, sans-serif">Jesús ♥ te ama</text>
+          <g data-part="sash">
+            <path d="M180 150 L205 168 L116 308 C110 316 100 314 94 304 Z" fill={SASH} stroke={SASH_DARK} strokeWidth="2" strokeLinejoin="round" />
+            <text x="150" y="235" transform="rotate(-58 150 231)" textAnchor="middle" fontSize="15" fontWeight="800" fill="#fff" fontFamily="var(--font-display), system-ui, sans-serif">Jesús ♥ te ama</text>
+          </g>
           {/* Cabeza: se inclina suave a los lados. */}
           <g className={j.head}>
             {/* Cabeza un poco más grande que el cuerpo, como una figura tierna. */}
             <g transform="translate(150 150) scale(1.12) translate(-150 -150)">
-              <path d="M92 112 C88 52 120 30 150 30 C180 30 212 52 208 112 L212 166 C200 176 186 170 182 160 L182 128 L118 128 L118 160 C114 170 100 176 88 166 Z" fill={HAIR} />
+              <g data-part="hair">
+                <path d="M92 112 C88 52 120 30 150 30 C180 30 212 52 208 112 L212 166 C200 176 186 170 182 160 L182 128 L118 128 L118 160 C114 170 100 176 88 166 Z" fill={HAIR} />
+              </g>
               <ellipse cx="150" cy="104" rx="38" ry="42" fill={SKIN} />
               <path d="M110 92 C110 56 130 44 150 44 C170 44 190 56 190 92 C178 76 164 70 150 77 C136 70 122 76 110 92 Z" fill={HAIR} />
               {/* Barba alrededor de la boca, abierta en el centro para que la sonrisa se vea. */}
