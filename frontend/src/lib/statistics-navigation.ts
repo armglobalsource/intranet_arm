@@ -8,8 +8,13 @@ export const STATS_VIEWS = [
   { id: 'projections', slug: 'proyecciones', label: 'Proyecciones', description: 'Escenarios de asistencia para las próximas cuatro semanas.' },
   { id: 'quality', slug: 'calidad', label: 'Calidad de datos', description: 'Cobertura del período y datos que necesitan revisión.' },
   { id: 'records', slug: 'registros', label: 'Registros', description: 'Consulta el detalle que respalda los indicadores.' },
+  { id: 'team', slug: 'equipo', label: 'Equipo', description: 'Quiénes administran Estadísticas: dales o quítales acceso.' },
 ] as const;
 export type StatsView = typeof STATS_VIEWS[number]['id'];
+/** Permiso que muestra cada vista en el menú. */
+export function statsViewPermission(id: StatsView) {
+  return id === 'weekly' ? 'estadisticas:viewAll' : id === 'team' ? 'estadisticas:manage' : 'estadisticas:view';
+}
 export function statsHref(slug: string) { return slug ? `${STATS_ROOT}/${slug}` : STATS_ROOT; }
 export function statsView(pathname: string) {
   return STATS_VIEWS.find(view => statsHref(view.slug) === pathname) ?? STATS_VIEWS[0];

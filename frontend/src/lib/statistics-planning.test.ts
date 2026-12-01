@@ -7,6 +7,15 @@ const records: PlanningRecord[] = Array.from({ length: 8 }, (_, i) => ({
   fechaPrecision: 'dia', tipo: 'encuentro', asistencia: i === 0 ? 8000 : 100,
 }));
 describe('campus planning', () => {
+  it('muestra en rojo las semanas con volumen inusual y las deja fuera de la base', () => {
+    const notes = [{ campusId: null, semana: '2026-08-31', texto: 'Navidad', inusual: true }, { campusId: 2, semana: '2026-09-07', texto: 'Otro campus', inusual: true }];
+    const result = campusProjection(records, 1, range, notes);
+    expect(result.weeks[0]).toMatchObject({ unusual: true, note: 'Navidad', attendance: 8000 });
+    expect(result.weeks[1].unusual).toBe(false);
+    expect(result.excludedWeeks).toBe(1);
+    expect(result.weeklyBase).toBe(100);
+    expect(result.observedWeeks).toBe(8);
+  });
   it('uses eight closed Chilean weeks and excludes the current week', () => {
     expect(planningRange(new Date('2026-10-26T15:00:00Z'))).toEqual(range);
   });

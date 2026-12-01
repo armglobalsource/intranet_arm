@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atypicalAttendance, groupByDate, validateReport, type ReportDraft } from './encuentro-report';
+import { asksNewPeople, atypicalAttendance, groupByDate, MISSING, validateReport, type ReportDraft } from './encuentro-report';
 
 const draft = (extra: Partial<ReportDraft> = {}): ReportDraft => ({
   tipo: 'encuentro', isNew: true, fecha: '2026-11-01', today: '2026-11-02', nowTime: '12:00',
@@ -12,7 +12,7 @@ const draft = (extra: Partial<ReportDraft> = {}): ReportDraft => ({
 describe('validación del reporte', () => {
   it('acepta un reporte completo, también con ceros explícitos', () => {
     expect(validateReport(draft())).toEqual({});
-    expect(validateReport(draft({ asistencia: { auditorio: '0' }, voluntarios: { servicio: '0' }, aceptoPresencial: '' }))).toEqual({});
+    expect(validateReport(draft({ asistencia: { auditorio: '0' }, voluntarios: { servicio: '0' }, aceptoPresencial: '0' }))).toEqual({});
   });
 
   it('pide los datos que necesita Estadísticas', () => {
@@ -22,7 +22,25 @@ describe('validación del reporte', () => {
   });
 
   it('no pide auditorio ni voluntarios a un encuentro solo online', () => {
-    expect(validateReport(draft({ modalidad: 'Online', asistencia: {}, voluntarios: {}, aceptoPresencial: '', espectadores: '300' }))).toEqual({});
+    expect(validateReport(draft({ modalidad: 'Online', asistencia: {}, voluntarios: {}, aceptoPresencial: '', aceptoOnline: '0', espectadores: '300' }))).toEqual({});
+  });
+
+  it('en un reporte nuevo todos los campos del formulario son obligatorios, con mínimo 0', () => {
+    const fields = { asistencia: ['auditorio', 'kids'], voluntarios: ['servicio', 'tecnica'] };
+    const errors = validateReport(draft({ fields, nuevos: '', aceptoPresencial: '', asistencia: { auditorio: '120' }, voluntarios: { servicio: '10' } }));
+    expect(Object.keys(errors).sort()).toEqual(['aceptoPresencial', 'asistencia.kids', 'nuevos', 'voluntarios.tecnica']);
+    expect(errors.nuevos).toBe(MISSING);
+    expect(validateReport(draft({ fields, nuevos: '0', asistencia: { auditorio: '120', kids: '0' }, voluntarios: { servicio: '10', tecnica: '0' } }))).toEqual({});
+    // Al corregir un reporte antiguo no se exige lo que no tenía.
+    expect(validateReport(draft({ isNew: false, fields, nuevos: '', aceptoPresencial: '' }))).toEqual({});
+  });
+
+  it('pide personas nuevas solo en reportes presenciales completos y no más que los asistentes', () => {
+    expect(asksNewPeople({ modalidad: 'Presencial', fullReport: true })).toBe(true);
+    expect(asksNewPeople({ modalidad: 'Online', fullReport: true })).toBe(false);
+    expect(asksNewPeople({ modalidad: 'Presencial', fullReport: false })).toBe(false);
+    expect(validateReport(draft({ nuevos: '121' })).nuevos).toBe('No puede ser mayor que los asistentes (120)');
+    expect(validateReport(draft({ nuevos: '-1' })).nuevos).toBe('Usa solo números enteros');
   });
 
   it('no pide predicador en oración', () => {

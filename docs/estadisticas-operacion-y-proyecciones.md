@@ -24,7 +24,8 @@ de encuentros esperados. La bandeja de revisión mantiene su propio alcance.
 - Mínimo: seis semanas con reportes y presencia de reportes en ambas semanas más
   recientes. Sin asistencia positiva no se emite una estimación presencial.
 - Base: mediana de las asistencias semanales registradas, multiplicada por cuatro.
-  Las semanas sin registros no se tratan como ceros.
+  Las semanas sin registros no se tratan como ceros. Las semanas con una nota de
+  contexto de volumen inusual (p. ej. Navidad) se muestran en rojo y no entran en la base.
 - Escenarios: variación elegida de ±5%, ±10%, ±15% o ±20% sobre la base.
   Son supuestos de planificación; no intervalos de confianza ni predicciones
   estadísticas de crecimiento. No modelan estacionalidad, cambios de agenda ni aforo.

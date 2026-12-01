@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Activity, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight,
-  ClipboardCheck, Globe2, Hand, HeartHandshake, Search, Users, Wifi,
+  ClipboardCheck, Globe2, Hand, HeartHandshake, Search, UserPlus, Users, Wifi,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { statsPreset, statsChange, validStatsRange, type StatsPreset } from '@/lib/statistics';
@@ -15,6 +15,8 @@ import { useAuthStore } from '@/lib/store/auth.store';
 import { STATS_VIEWS, statsHref, statsView } from '@/lib/statistics-navigation';
 import { planningRange } from '@/lib/statistics-planning';
 import { ProjectionsPanel, CoveragePanel } from './PlanningPanels';
+import { ContextNotesList, ContextNotesPanel, mondayOfKey } from './ContextNotesPanel';
+import type { StatisticsNote } from '@/hooks/useStatisticsAdmin';
 
 type GroupBy = 'month' | 'week' | 'year';
 type RecordType = 'all' | 'encuentro' | 'evento';
@@ -33,6 +35,9 @@ interface Metrics {
   kiloAmorRegistros: number;
   promedioAsistencia: number;
   promedioVoluntarios: number;
+  /** Personas que llegaron por primera vez, y en cuántos reportes se informó. */
+  nuevos: number;
+  nuevosReportes: number;
 }
 
 interface Quality {
@@ -44,6 +49,8 @@ interface Quality {
 }
 
 export interface StatsResponse {
+  /** Notas de contexto de las semanas del rango (volumen inusual en rojo). */
+  notes?: StatisticsNote[];
   meta: {
     year: number;
     history?: boolean;
@@ -117,6 +124,9 @@ interface StatsRecord {
   manitosPresencial: number;
   manitosOnline: number;
   espectadoresOnline: number;
+  nuevos?: number | null;
+  /** Correcciones del equipo de Estadísticas después de aprobado. */
+  correcciones?: number;
   completeness: number;
   registradoPor?: string | null;
 }
@@ -141,7 +151,12 @@ const EMPTY_METRICS: Metrics = {
   kiloAmorRegistros: 0,
   promedioAsistencia: 0,
   promedioVoluntarios: 0,
+  nuevos: 0,
+  nuevosReportes: 0,
 };
+
+/** ¿La nota (una semana) toca este período? */
+const touches = (n: StatisticsNote, p: { start: string; end: string }) => n.semana <= p.end && n.hasta >= p.start;
 
 function number(value: number) {
   return value.toLocaleString('es-CL');
@@ -181,7 +196,9 @@ function MetricCard({
   );
 }
 
-function TrendChart({ periods, groupBy }: { periods: StatsResponse['periods']; groupBy: GroupBy }) {
+function TrendChart({ periods, groupBy, notes = [] }: { periods: StatsResponse['periods']; groupBy: GroupBy; notes?: StatisticsNote[] }) {
+  // Semanas o meses con una nota de volumen inusual se pintan en rojo (no en vista anual).
+  const flagged = (p: StatsResponse['periods'][number]) => groupBy === 'year' ? [] : notes.filter((n) => n.inusual && touches(n, p));
   const max = Math.max(1, ...periods.map((period) => period.metrics.asistencia));
   const hasData = periods.some((period) => period.metrics.asistencia > 0);
 
@@ -205,14 +222,16 @@ function TrendChart({ periods, groupBy }: { periods: StatsResponse['periods']; g
             const height = hasData
               ? Math.max(period.metrics.asistencia > 0 ? 8 : 2, (period.metrics.asistencia / max) * 190)
               : 2;
+            const notas = flagged(period);
             return (
-              <div key={period.key} tabIndex={0} aria-label={`${period.label}: ${number(period.metrics.asistencia)} asistencias, ${period.start} al ${period.end}`} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end focus:outline-emerald-500">
+              <div key={period.key} tabIndex={0} aria-label={`${period.label}: ${number(period.metrics.asistencia)} asistencias, ${period.start} al ${period.end}${notas.length ? `. Nota: ${notas.map((n) => n.texto).join('; ')}` : ''}`} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end focus:outline-emerald-500">
                 <div className="mb-2 text-[10px] font-semibold text-gray-600 opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100">
                   {number(period.metrics.asistencia)}
                 </div>
+                {notas.length > 0 && <span className="mb-1 text-[10px] font-bold text-red-700" aria-hidden="true">⚠</span>}
                 <div
-                  title={`${period.label}: ${number(period.metrics.asistencia)} asistentes`}
-                  className="w-full max-w-8 rounded-t-md bg-gray-900 transition-all group-hover:bg-emerald-500"
+                  title={`${period.label}: ${number(period.metrics.asistencia)} asistentes${notas.length ? ` · ${notas.map((n) => `${n.campus ?? 'Todos'}: ${n.texto}`).join(' · ')}` : ''}`}
+                  className={`w-full max-w-8 rounded-t-md transition-all ${notas.length ? 'bg-red-600 group-hover:bg-red-500' : 'bg-gray-900 group-hover:bg-emerald-500'}`}
                   style={{ height }}
                 />
                 <span className="mt-2 whitespace-nowrap text-[10px] capitalize text-gray-400">
@@ -331,6 +350,7 @@ export function EstadisticasClient() {
   const { can, isAdmin } = usePermissions();
   const canView = isAdmin || can('estadisticas:view');
   const canViewAll = isAdmin || can('estadisticas:viewAll');
+  const canManage = isAdmin || can('estadisticas:manage');
   const initialPreset = tab === 'operations' ? 'week' : 'history';
   const [range, setRange] = useState(() => statsPreset(initialPreset));
   const [draft, setDraft] = useState(range);
@@ -428,7 +448,7 @@ export function EstadisticasClient() {
     </section>
 
     <nav aria-label="Vistas de estadísticas" className="flex flex-wrap gap-2">
-      {STATS_VIEWS.filter(item => item.id !== 'weekly' || canViewAll).map(item => <button key={item.id} aria-pressed={tab === item.id} onClick={() => {
+      {STATS_VIEWS.filter(item => (item.id !== 'weekly' || canViewAll) && (item.id !== 'team' || canManage)).map(item => <button key={item.id} aria-pressed={tab === item.id} onClick={() => {
         if (item.id === 'operations') applyPreset('week');
         router.push(statsHref(item.slug));
       }} className={'rounded-xl px-4 py-2.5 text-sm font-semibold ' + (tab === item.id ? 'bg-emerald-700 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50')}>{item.label}</button>)}
@@ -447,12 +467,14 @@ export function EstadisticasClient() {
         {totalMeetings === 0 && <p role="status" className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">No hay encuentros incluidos en este período. Prueba otras fechas o revisa los filtros.</p>}
         {data.meta.history && <p className="text-sm text-slate-600">Histórico desde 2020: incluye los reportes disponibles y aprobados hasta hoy. Los datos históricos pendientes de revisión todavía no forman parte de estos totales.</p>}
         {tab === 'summary' && <section aria-label="Resumen de estadísticas" className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <MetricCard label="Asistencias" value={totals.asistencia} detail={number(totals.auditorio) + " de auditorio · participaciones, no personas únicas"} icon={Users} accent="#34495e" />
             <MetricCard label="Espectadores online" value={totals.espectadoresOnline} detail="Espectadores a la vez por transmisión, acumulados" icon={Wifi} accent="#45718c" />
             <MetricCard label="Decisiones de fe" value={totals.manitosTotal} detail={number(totals.manitosPresencial) + ' presenciales · ' + number(totals.manitosOnline) + ' online'} icon={Hand} accent="#059669" />
             <MetricCard label="Voluntarios" value={totals.voluntarios} detail="Participaciones de servicio acumuladas" icon={HeartHandshake} accent="#d97706" />
+            <MetricCard label="Personas nuevas" value={totals.nuevos ?? 0} detail={`Primera vez en el campus · ${number(totals.manitosTotal)} decisiones de fe en el período · informado en ${number(totals.nuevosReportes ?? 0)} de ${number(totalMeetings)} reportes`} icon={UserPlus} accent="#7c3aed" />
           </div>
+          <ContextNotesList notes={data.notes ?? []} />
           {data.comparison && <section aria-label="Comparación de períodos" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 sm:p-5">
             <h2 className="font-bold text-slate-900">Comparado con el período anterior</h2>
             <p className="mt-1 text-sm text-slate-600">{formatDate(data.comparison.from)} — {formatDate(data.comparison.to)} · {data.meta.days} días de igual duración, inmediatamente anteriores.</p>
@@ -468,7 +490,8 @@ export function EstadisticasClient() {
         </section>}
         {tab === 'trends' && <section aria-label="Evolución de estadísticas" className="space-y-5">
           <div className="flex flex-wrap items-center gap-2"><span className="mr-2 text-sm text-slate-600">Agrupar por</span>{([['year', 'Año'], ['month', 'Mes'], ['week', 'Semana']] as const).map(([value, label]) => <button key={value} aria-pressed={groupBy === value} onClick={() => setGroupBy(value)} className={'rounded-xl px-4 py-2 text-sm font-semibold ' + (groupBy === value ? 'bg-emerald-700 text-white' : 'bg-white text-slate-600 border border-slate-200')}>{label}</button>)}</div>
-          <TrendChart periods={data.periods} groupBy={groupBy} />
+          <TrendChart periods={data.periods} groupBy={groupBy} notes={data.notes ?? []} />
+          <ContextNotesPanel desde={data.meta.from} hasta={data.meta.to} campuses={catalog.campuses.filter((c) => c.isActive)} defaultWeek={mondayOfKey(data.meta.to)} canManage={canManage} />
           <p className="text-xs text-slate-500">Los extremos del gráfico se limitan a las fechas seleccionadas; pueden ser años, meses o semanas parciales.</p>
           <div className="grid gap-5 xl:grid-cols-3"><BreakdownCard title="Asistencia por categoría" subtitle="Distribución acumulada del período" rows={data.attendanceBreakdown} color="#7c3aed" /><BreakdownCard title="Voluntarios por área" subtitle="Participaciones por equipo de servicio" rows={data.volunteerBreakdown} color="#059669" /><QualityCard quality={data.quality} /></div>
         </section>}
@@ -485,7 +508,7 @@ export function EstadisticasClient() {
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{data.byCampus.filter((c) => c.country === name).map((c) => <article key={c.campusId} className="rounded-2xl border border-slate-200 bg-white p-5">
               <h4 className="font-bold text-slate-900">{c.campusName}{!c.isActive && <span className="ml-2 text-xs font-normal text-slate-500">Inactivo</span>}</h4>
               <p className="mt-1 text-xs text-slate-500">{c.metrics.encuentros + c.metrics.eventos} servicios registrados</p>
-              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">{([['Asistencias', c.metrics.asistencia], ['Promedio', c.metrics.promedioAsistencia], ['Decisiones', c.metrics.manitosTotal], ['Voluntarios', c.metrics.voluntarios]] as const).map(([label, value]) => <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-1 font-bold text-slate-800">{number(value)}</dd></div>)}</dl>
+              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">{([['Asistencias', c.metrics.asistencia], ['Promedio', c.metrics.promedioAsistencia], ['Decisiones', c.metrics.manitosTotal], ['Personas nuevas', c.metrics.nuevos ?? 0], ['Voluntarios', c.metrics.voluntarios]] as const).map(([label, value]) => <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-1 font-bold text-slate-800">{number(value)}</dd></div>)}</dl>
               <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-600">{c.quality.total ? c.quality.completeness + '% de reportes completos' : 'Sin reportes en este período'}</p>
             </article>)}</div>
           </section>)}
@@ -518,14 +541,16 @@ export function EstadisticasClient() {
                     <th className="px-4 py-3 font-semibold">Predicador</th>
                     <th className="px-4 py-3 text-right font-semibold">Asistencia</th>
                     <th className="px-4 py-3 text-right font-semibold">Manitos</th>
+                    <th className="px-4 py-3 text-right font-semibold">Nuevas</th>
                     <th className="px-4 py-3 text-right font-semibold">Voluntarios</th>
                     <th className="px-5 py-3 text-right font-semibold">Campos completos</th>
+                    {canManage && <th className="px-5 py-3 text-right font-semibold"><span className="sr-only">Acciones</span></th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {visibleRecords.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="px-5 py-12 text-center text-sm text-gray-400">
+                      <td colSpan={canManage ? 10 : 9} className="px-5 py-12 text-center text-sm text-gray-400">
                         No existen registros para mostrar.
                       </td>
                     </tr>
@@ -542,10 +567,12 @@ export function EstadisticasClient() {
                           {record.tipo === 'evento' ? 'Evento' : 'Encuentro'}
                         </span>
                         <span className="text-gray-600">{record.encuentro || 'Sin horario'}</span>
+                        {(record.correcciones ?? 0) > 0 && <span className="ml-2 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700" title="El equipo de Estadísticas corrigió este reporte después de aprobado">Corregido</span>}
                       </td>
                       <td data-label="Predicador" className="px-4 py-3.5 text-gray-600">{record.predicador || '—'}</td>
                       <td data-label="Asistencia" className="px-4 py-3.5 text-right font-semibold text-gray-900">{number(record.asistencia)}</td>
                       <td data-label="Decisiones" className="px-4 py-3.5 text-right text-gray-600">{number(record.manitosPresencial + record.manitosOnline)}</td>
+                      <td data-label="Personas nuevas" className="px-4 py-3.5 text-right text-gray-600">{record.nuevos == null ? '—' : number(record.nuevos)}</td>
                       <td data-label="Voluntarios" className="px-4 py-3.5 text-right text-gray-600">{number(record.voluntarios)}</td>
                       <td data-label="Campos completos" className="px-5 py-3.5 text-right">
                         <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
@@ -556,6 +583,7 @@ export function EstadisticasClient() {
                           {record.completeness}%
                         </span>
                       </td>
+                      {canManage && <td data-label="Acciones" className="px-5 py-3.5 text-right">{record.fechaPrecision !== 'mes' && <Link href={`/dashboard/produccion-general/estadisticas/registrar?editar=${encodeURIComponent(record.id)}`} className="rounded-lg px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">Corregir</Link>}</td>}
                     </tr>
                   ))}
                 </tbody>

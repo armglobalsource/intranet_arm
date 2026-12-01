@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { ArmRecordStore } from '../common/database/arm-record-store';
 import { PostgresCampusService } from '../campus/postgres-campus.service';
 import { PostgresArmCatalogosService } from '../arm-catalogos/postgres-arm-catalogos.service';
@@ -7,6 +7,7 @@ import { isUploaded } from '../encuentros/encuentros.review';
 import { countryName, statisticsRange, validDay } from './statistics-range';
 import { addDays as addDayKeys, buildWeeklyReport, mondayOf } from './weekly-report';
 import { nowInSantiago } from '../encuentros/encuentros.pending';
+import { StatisticsNotesService } from './statistics-notes.service';
 
 export type GroupBy = 'week' | 'month' | 'year';
 export type RecordType = 'all' | 'encuentro' | 'evento';
@@ -34,6 +35,9 @@ export interface Metrics {
   espectadoresOnline: number;
   kiloAmorCajas: number;
   kiloAmorRegistros: number;
+  /** Personas que llegaron por primera vez, y en cuántos reportes se informó ese dato. */
+  nuevos: number;
+  nuevosReportes: number;
 }
 
 export interface Quality {
@@ -55,6 +59,8 @@ const emptyMetrics = (): Metrics => ({
   espectadoresOnline: 0,
   kiloAmorCajas: 0,
   kiloAmorRegistros: 0,
+  nuevos: 0,
+  nuevosReportes: 0,
 });
 
 const emptyQuality = (): Quality => ({
@@ -153,6 +159,7 @@ export class PostgresEstadisticasService {
     private store: ArmRecordStore,
     private campuses: PostgresCampusService,
     private catalogs: PostgresArmCatalogosService,
+    @Optional() private notes?: StatisticsNotesService,
   ) {}
 
   async dashboard(options: DashboardOptions) {
@@ -272,6 +279,8 @@ export class PostgresEstadisticasService {
         manitosPresencial: metrics.manitosPresencial,
         manitosOnline: metrics.manitosOnline,
         espectadoresOnline: metrics.espectadoresOnline,
+        nuevos: typeof row.nuevos === 'number' ? row.nuevos : null,
+        correcciones: Array.isArray(row.correcciones) ? row.correcciones.length : 0,
         completeness: rowQuality.completeness,
         registradoPor: row.registradoPor?.email ?? null,
         fechaRegistroISO: row.fechaRegistroISO ?? null,
@@ -314,7 +323,12 @@ export class PostgresEstadisticasService {
       )
       : null;
 
+    // Notas de contexto de las semanas del rango: las generales y las de los campus visibles.
+    const allVisible = options.canViewAll && !options.campusId && !options.country;
+    const notes = this.notes ? await this.notes.list(start, end, allVisible ? null : [...visibleIds]) : [];
+
     return {
+      notes,
       meta: {
         year: options.year,
         from: start, to: end, days: range.days,
@@ -391,7 +405,8 @@ export class PostgresEstadisticasService {
       this.campuses.findAll(),
       this.store.list('encuentros', { start: addDayKeys(desde, -7), end: `${addDayKeys(desde, 6)}T23:59:59.999Z` }),
     ]);
-    return buildWeeklyReport(rows, campuses as any, desde, { incluirPorRevisar, now: nowInSantiago() });
+    const notas = this.notes ? await this.notes.list(addDayKeys(desde, -7), addDayKeys(desde, 6), null) : [];
+    return buildWeeklyReport(rows, campuses as any, desde, { incluirPorRevisar, now: nowInSantiago(), notas });
   }
 
   private encounterMetrics(row: any): Partial<Metrics> {
@@ -408,6 +423,8 @@ export class PostgresEstadisticasService {
       manitosPresencial: row.presencial?.acepto ?? 0,
       manitosOnline: row.online?.acepto ?? 0,
       espectadoresOnline: row.online?.espectadores ?? 0,
+      nuevos: countOf(row.nuevos),
+      nuevosReportes: typeof row.nuevos === 'number' ? 1 : 0,
     };
   }
 

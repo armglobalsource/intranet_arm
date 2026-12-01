@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { CalendarDays, ChevronLeft, ChevronRight, RefreshCw, Plus, ClipboardList } from 'lucide-react';
 import { usePendientesReporte } from '@/hooks/useRegistrosEncuentros';
 import { STATS_ROOT } from '@/lib/statistics-navigation';
+import { usePermissions } from '@/hooks/usePermissions';
+import { ContextNotesPanel } from './ContextNotesPanel';
 
 function addDays(date: string, days: number) { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate()+days); return d.toISOString().slice(0,10); }
 function monday(date: string) { return addDays(date,-(new Date(`${date}T12:00:00Z`).getUTCDay()+6)%7); }
@@ -14,6 +16,8 @@ type Status = keyof typeof labels;
 
 export function ControlReportesClient() {
   const query = usePendientesReporte();
+  const { isAdmin, can } = usePermissions();
+  const canManage = isAdmin || can('estadisticas:manage');
   const [campus, setCampus] = useState('');
   const [week, setWeek] = useState('');
   const [status, setStatus] = useState<Status | 'todos'>('faltante');
@@ -38,6 +42,8 @@ export function ControlReportesClient() {
   const doubtful = (data?.revisar ?? []).filter(r => permitted.has(r.campusId) && range(r.fecha));
   function selectWeek(value: string) { setWeek(value); setLimit(24); }
   const canRegister = selected.some(c => c.puedeRegistrar);
+  // Notas de contexto de la semana elegida (o de las últimas ocho semanas).
+  const notesFrom = week || addDays(monday(today),-49), notesTo = week ? addDays(week,6) : today;
 
   return <div className="stats-control mx-auto max-w-6xl space-y-4 pb-8">
     <header className="stats-control-header">
@@ -60,6 +66,7 @@ export function ControlReportesClient() {
     {query.isLoading ? <p role="status" className="stats-empty">Revisando los reportes de tus campus…</p> : query.isError ? <div role="alert" className="stats-empty">No pudimos consultar el control. <button onClick={() => void query.refetch()}>Reintentar</button></div> : <>
       <div className="stats-control-counts" aria-label="Estados de los reportes">{(Object.keys(labels) as Status[]).map(s => <button key={s} aria-pressed={status === s} onClick={() => {setStatus(s);setLimit(24);}} className={`stats-count stats-count-${s}`}><span>{labels[s]}</span><strong>{counts[s]}</strong></button>)}</div>
       <div className="stats-control-caption"><span>Actualizado al {dateLabel(today)}{data?.meta?.hora ? ` · ${data.meta.hora} (Chile)` : ''}</span><button aria-pressed={status === 'todos'} onClick={() => {setStatus('todos');setLimit(24);}}>Ver todos los estados</button></div>
+      <ContextNotesPanel desde={notesFrom} hasta={notesTo} campuses={progress.map(c => ({ id: c.campusId, name: c.campus }))} defaultWeek={week || monday(today)} canManage={canManage} />
       {needSetup.length > 0 && <aside className="stats-control-warning"><strong>Falta configurar horarios: {needSetup.map(c => c.campus).join(', ')}.</strong><p>No podemos calcular sus faltantes hasta conocer los días y horas de sus encuentros.</p></aside>}
       {virtual && <p className="stats-control-note">Virtual: la audiencia online se registra en el reporte del campus emisor. No se solicita un segundo reporte por esa misma transmisión.</p>}
       <section className="stats-control-list" aria-label="Detalle de reportes">

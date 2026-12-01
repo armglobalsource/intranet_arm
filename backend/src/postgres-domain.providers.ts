@@ -16,6 +16,8 @@ import { PostgresJobsService } from './jobs/postgres-jobs.service';
 import { EstadisticasController } from './estadisticas/estadisticas.controller';
 import { PostgresEstadisticasService } from './estadisticas/postgres-estadisticas.service';
 import { WeeklyReportSettings } from './estadisticas/weekly-report.settings';
+import { StatisticsNotesService } from './estadisticas/statistics-notes.service';
+import { StatisticsTeamService } from './estadisticas/statistics-team.service';
 import { AnunciosController } from './anuncios/anuncios.controller';
 import { PostgresAnunciosService } from './anuncios/postgres-anuncios.service';
 import { KiloamorController } from './kiloamor/kiloamor.controller';
@@ -68,7 +70,7 @@ import { PostgresOrgChartService } from './orgchart/postgres-orgchart.service';
 export const postgresDomainControllers=[EventLuggageController,EventInsightsController,EventAttendanceController,EventRegistrationController,EventProgramController,PublicEventProgramController,EventsController,EstadisticasController,AnunciosController,KiloamorController,SiembraController,EncuentrosController,ReconciliationController,EquipoRosterController,TipoCambioController,VisualReferencesController,SearchController,FeedbackController,PostgresHealthController,ContentsController,DocumentsController,FichasController,CampusController,ArmCatalogosController,JobTitlesController,OnboardingController,CancionesController,PaletasController,DisponibilidadController,TecnicosController,CampusTurnosController,OrgChartController];
 export const postgresDomainProviders=[
   ArmRecordStore, EventProgramService, EventRegistrationService, EventWalletService, EventLuggageService, EventAttendanceService, EventInsightsService, EventPaymentService,
-  PostgresEventsService,PostgresJobsService,PostgresEstadisticasService,WeeklyReportSettings,PostgresAnunciosService,PostgresKiloamorService,
+  PostgresEventsService,PostgresJobsService,PostgresEstadisticasService,WeeklyReportSettings,StatisticsNotesService,StatisticsTeamService,PostgresAnunciosService,PostgresKiloamorService,
   PostgresSiembraService,PostgresEncuentrosService,PostgresReconciliationService,PostgresEquipoRosterService,
   PostgresTipoCambioService,PostgresVisualReferencesService,PostgresSearchService,PostgresFeedbackService,
   PostgresContentsService,PostgresDocumentsService,PostgresFichasService,PostgresCampusService,PostgresArmCatalogosService,

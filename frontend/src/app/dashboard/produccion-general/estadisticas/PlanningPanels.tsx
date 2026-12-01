@@ -28,21 +28,22 @@ export function ProjectionsPanel({ data }: { data: StatsResponse }) {
           {[5, 10, 15, 20].map(value => <option key={value} value={value}>±{value}%</option>)}
         </select>
       </label>
-      <p className="mt-3 text-xs text-slate-600">Son escenarios de planificación, no una predicción garantizada ni un intervalo estadístico de confianza. Suponen frecuencia de encuentros similar. No estiman personas únicas, aforo ni audiencia online. Las semanas sin reportes se omiten, no se rellenan con cero; los reportes faltantes pueden sesgar la base.</p>
+      <p className="mt-3 text-xs text-slate-600">Son escenarios de planificación, no una predicción garantizada ni un intervalo estadístico de confianza. Suponen frecuencia de encuentros similar. No estiman personas únicas, aforo ni audiencia online. Las semanas sin reportes se omiten, no se rellenan con cero; los reportes faltantes pueden sesgar la base. Las semanas con una nota de volumen inusual (en rojo) tampoco entran en la base.</p>
       {data.meta.excludedReports > 0 && <p className="mt-3 text-sm font-semibold text-amber-900">Hay {data.meta.excludedReports} reportes por subir en la ventana de cálculo. Revisa los pendientes antes de usar estos escenarios.</p>}
     </div>
     <div className="grid gap-4 lg:grid-cols-2">{data.byCampus.filter(c => c.isActive).map(c => {
-      const estimate = campusProjection(data.records, c.campusId, data.meta);
+      const estimate = campusProjection(data.records, c.campusId, data.meta, data.notes ?? []);
       const max = Math.max(1, ...estimate.weeks.map(w => w.attendance));
       return <article key={c.campusId} className={panel}>
         <div className="flex flex-wrap justify-between gap-2"><div><p className="text-xs text-slate-500">{c.country}</p><h3 className="font-bold text-slate-900">{c.campusName}</h3></div><span className="text-xs text-slate-600">{estimate.observedWeeks}/8 semanas con reportes</span></div>
         <div className="my-4 flex h-20 items-end gap-2" aria-label={`Asistencia semanal registrada de ${c.campusName}`}>
-          {estimate.weeks.map(w => <div key={w.from} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`Semana del ${w.from}: ${w.reports ? number(w.attendance) + ' asistencias; ' + w.reports + ' reportes' : 'sin reportes'}`}>
-            <div className={w.reports ? 'rounded-t bg-violet-400' : 'rounded-t border border-dashed border-amber-500'} style={{ height: w.reports ? Math.max(4, w.attendance / max * 60) : 8 }} />
+          {estimate.weeks.map(w => <div key={w.from} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`Semana del ${w.from}: ${w.reports ? number(w.attendance) + ' asistencias; ' + w.reports + ' reportes' : 'sin reportes'}${w.note ? ' · Volumen inusual: ' + w.note + ' (fuera de la base)' : ''}`}>
+            <div className={w.reports ? (w.unusual ? 'rounded-t bg-red-600' : 'rounded-t bg-violet-400') : 'rounded-t border border-dashed border-amber-500'} style={{ height: w.reports ? Math.max(4, w.attendance / max * 60) : 8 }} />
             <span className="mt-1 text-center text-[10px] text-slate-600">{w.from.slice(8)}/{w.from.slice(5, 7)}</span>
           </div>)}
         </div>
         <p className="text-xs text-slate-600">{estimate.reports} encuentros utilizados · Promedio registrado por encuentro: {estimate.averagePerMeeting === null ? 'Sin dato' : number(estimate.averagePerMeeting)}</p>
+        {estimate.excludedWeeks > 0 && <p className="mt-1 text-xs font-semibold text-red-700">{estimate.excludedWeeks === 1 ? '1 semana marcada' : `${estimate.excludedWeeks} semanas marcadas`} con volumen inusual (en rojo): se muestra{estimate.excludedWeeks === 1 ? '' : 'n'}, pero no entra{estimate.excludedWeeks === 1 ? '' : 'n'} en la base.</p>}
         {estimate.baseline === null ? <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"><strong>Sin estimación disponible.</strong> {estimate.reason}</p> : <>
           <dl className="mt-4 grid grid-cols-3 gap-2">
             {[[`Menor asistencia (−${variation}%)`, Math.round(estimate.baseline * (1 - variation / 100))], ['Base registrada', estimate.baseline], [`Mayor asistencia (+${variation}%)`, Math.round(estimate.baseline * (1 + variation / 100))]].map(([label, value]) => <div key={label} className="rounded-xl bg-slate-50 p-3"><dt className="text-xs text-slate-600">{label}</dt><dd className="mt-2 text-xl font-bold text-slate-900">{number(Number(value))}</dd></div>)}

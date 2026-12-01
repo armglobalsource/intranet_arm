@@ -180,6 +180,7 @@ export const PERMISSION_CATALOG = {
     actions: {
       view:    'Ver estadísticas del campus asignado',
       viewAll: 'Ver estadísticas y comparaciones de todos los campus',
+      manage:  'Administrar el módulo: corregir reportes ya subidos, notas de contexto y equipo de Estadísticas',
     },
   },
   'arm-catalogos': {

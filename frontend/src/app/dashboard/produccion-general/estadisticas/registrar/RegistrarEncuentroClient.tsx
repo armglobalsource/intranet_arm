@@ -14,7 +14,7 @@ import { useAuthStore } from '@/lib/store/auth.store';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useAllCampuses, type Campus } from '@/hooks/useCampus';
 import { useActiveArmCatalogos } from '@/hooks/useArmCatalogos';
-import { isPrayerReport, PRAYER_VOLUNTEERS, mergeReportFields, validateReport, atypicalAttendance } from '@/lib/encuentro-report';
+import { isPrayerReport, PRAYER_VOLUNTEERS, mergeReportFields, validateReport, atypicalAttendance, asksNewPeople } from '@/lib/encuentro-report';
 import {
   useEliminarRegistro, useGuardarRegistro, usePendientesReporte, useRegistrosRecientes, useRevision, useReporteExistente,
   type EncuentroPendiente, type RegistroEncuentro, type RegistroInput, type ReporteExistente,
@@ -91,13 +91,19 @@ interface FormState {
   espectadores: string;
   asistencia: Record<string, string>;
   voluntarios: Record<string, string>;
+  nuevos: string;
+  /** Estado y correcciones del reporte que se está editando. */
+  estado?: RegistroEncuentro['estado'];
+  correcciones?: RegistroEncuentro['correcciones'];
 }
 
 const emptyForm = (fecha = todayInSantiago()): FormState => ({
   key: newKey(), tipo: 'encuentro', fecha, encuentroSel: '', encuentroOtro: '', modalidad: 'Presencial',
   predicador: '', mensaje: '', lideres: '', adm: '', extra: false, eventoNombre: '', eventoHora: '', eventoDesc: '',
-  aceptoPresencial: '', aceptoOnline: '', espectadores: '', asistencia: {}, voluntarios: {},
+  aceptoPresencial: '', aceptoOnline: '', espectadores: '', asistencia: {}, voluntarios: {}, nuevos: '',
 });
+
+const shortDateTime = (iso: string) => new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' });
 
 const asText = (r?: Record<string, number>) => Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, String(v ?? '')]));
 
@@ -132,19 +138,21 @@ export function RegistrarEncuentroClient() {
   const router = useRouter();
   // Entran los líderes que registran y los administradores de campus que revisan.
   const canCreate = isAdmin || can('encuentros:create');
+  // El equipo de Estadísticas corrige reportes de cualquier campus, también los ya aprobados.
+  const canManage = isAdmin || can('estadisticas:manage');
   const revision = useRevision();
   const reviewCampuses = revision.data?.campusIds ?? [];
-  const allowed = canCreate || reviewCampuses.length > 0;
+  const allowed = canCreate || canManage || reviewCampuses.length > 0;
   useEffect(() => {
-    if (!canCreate && revision.isSuccess && !reviewCampuses.length) router.replace('/dashboard');
-  }, [canCreate, revision.isSuccess, reviewCampuses.length, router]);
+    if (!canCreate && !canManage && revision.isSuccess && !reviewCampuses.length) router.replace('/dashboard');
+  }, [canCreate, canManage, revision.isSuccess, reviewCampuses.length, router]);
   const allCampus = isAdmin || can('estadisticas:viewAll');
   const canEdit = isAdmin || can('encuentros:edit');
   const canDelete = isAdmin || can('encuentros:delete');
   const isReviewer = (r: RegistroEncuentro) => r.campusId != null && reviewCampuses.includes(Number(r.campusId));
   const isOwn = (r: RegistroEncuentro) => r.registradoPor?.uid != null && String(r.registradoPor.uid) === String(user?.id);
   /** Lo subido solo lo toca el administrador; antes, quien edita en el campus o quien lo envió. */
-  const puedeEditar = (r: RegistroEncuentro) => isReviewer(r) || (r.estado !== 'subido' && (canEdit || isOwn(r)));
+  const puedeEditar = (r: RegistroEncuentro) => canManage || isReviewer(r) || (r.estado !== 'subido' && (canEdit || isOwn(r)));
   const puedeEliminar = (r: RegistroEncuentro) => isReviewer(r) || (r.estado !== 'subido' && canDelete);
 
   const { data: campuses = [] } = useAllCampuses();
@@ -179,6 +187,7 @@ export function RegistrarEncuentroClient() {
   const fullReport = !prayer || form.extra || savedExtras;
   const displayedAsistencia = prayer ? (fullReport ? mergeReportFields([{key: 'auditorio', label: 'Auditorio'}], asistenciaKeys) : [{key: 'auditorio', label: 'Auditorio'}]) : asistenciaKeys;
   const displayedVoluntarios = prayer ? (fullReport ? mergeReportFields(voluntariosKeys, PRAYER_VOLUNTEERS) : PRAYER_VOLUNTEERS) : voluntariosKeys;
+  const showNuevos = asksNewPeople({ modalidad: form.modalidad, fullReport });
   const sugerido = usePredicadorDeFicha(form.tipo === 'encuentro' && !prayer ? campus?.id : undefined, form.fecha, horaSel);
   useEffect(() => {
     if (sugerido && !form.predicador && !prayer) set({ predicador: sugerido.predicador });
@@ -281,6 +290,7 @@ export function RegistrarEncuentroClient() {
       eventoNombre: (r.eventoNombre ?? '').replace(/\s*\d{2}:\d{2} hrs$/, ''), eventoHora: horaEvento, eventoDesc: r.eventoDesc ?? '',
       aceptoPresencial: String(r.presencial?.acepto ?? ''), aceptoOnline: String(r.online?.acepto ?? ''), espectadores: String(r.online?.espectadores ?? ''),
       asistencia: asText(r.asistencia), voluntarios: asText(r.voluntarios),
+      nuevos: r.nuevos == null ? '' : String(r.nuevos), estado: r.estado, correcciones: r.correcciones,
     });
     setErrors({});
     setDuplicado(null);
@@ -308,7 +318,8 @@ export function RegistrarEncuentroClient() {
       encuentro: encuentroLabel, hora: horaSel, eventoNombre: form.eventoNombre, eventoHora: form.eventoHora,
       modalidad: form.modalidad, fullReport, prayer, predicador: form.predicador,
       aceptoPresencial: form.aceptoPresencial, aceptoOnline: form.aceptoOnline, espectadores: form.espectadores,
-      asistencia: form.asistencia, voluntarios: form.voluntarios,
+      asistencia: form.asistencia, voluntarios: form.voluntarios, nuevos: form.nuevos,
+      fields: { asistencia: displayedAsistencia.map((c) => c.key), voluntarios: displayedVoluntarios.map((c) => c.key) },
     });
     if (!campus) found.campus = 'Elige el campus';
     setErrors(found);
@@ -346,12 +357,13 @@ export function RegistrarEncuentroClient() {
       online: online ? { acepto: toNum(form.aceptoOnline) ?? 0, espectadores: toNum(form.espectadores) ?? 0 } : { acepto: 0, espectadores: 0 },
       asistencia: nums(form.asistencia),
       voluntarios: nums(form.voluntarios),
+      ...(showNuevos && toNum(form.nuevos) !== undefined ? { nuevos: toNum(form.nuevos) } : {}),
       idempotencyKey: form.key,
     };
     try {
       await guardar.mutateAsync({ ...payload, id: form.id });
       const nombre = `${form.tipo === 'encuentro' ? encuentroLabel : eventoLabel} · ${shortDate(form.fecha)}`;
-      setNotice({ ok: true, text: form.id ? `Cambios guardados: ${nombre}.` : `Reporte enviado: ${nombre}. Queda por revisar hasta que el administrador del campus lo suba.` });
+      setNotice({ ok: true, text: form.id ? (form.estado === 'subido' ? `Corrección guardada: ${nombre}. El reporte sigue aprobado y el cambio quedó registrado.` : `Cambios guardados: ${nombre}.`) : `Reporte enviado: ${nombre}. Queda por revisar hasta que el administrador del campus lo suba.` });
       setForm(emptyForm(form.fecha));
       setErrors({});
     } catch (err) {
@@ -382,7 +394,14 @@ export function RegistrarEncuentroClient() {
       {fieldError(field)}
     </label>
   );
-  const figuresTitle = fullReport ? (online ? 'Decisiones y online' : 'Decisiones') : 'Participación online';
+  const figuresTitle = fullReport ? (online ? (showNuevos ? 'Decisiones, personas nuevas y online' : 'Decisiones y online') : 'Decisiones y personas nuevas') : 'Participación online';
+  // Nombre legible de cada campo corregido.
+  const fieldName = (campo: string) => {
+    const [group, k] = campo.split('.');
+    if (group === 'asistencia') return `Asistencia · ${asistenciaCat.find((c) => c.key === k)?.label ?? k}`;
+    if (group === 'voluntarios') return `Voluntarios · ${voluntariosCat.find((c) => c.key === k)?.label ?? k}`;
+    return ({ 'presencial.acepto': 'Aceptaron a Jesús (presencial)', 'online.acepto': 'Aceptaron a Jesús (online)', 'online.espectadores': 'Espectadores online', nuevos: 'Personas nuevas' } as Record<string, string>)[campo] ?? campo.charAt(0).toUpperCase() + campo.slice(1);
+  };
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 pb-10">
@@ -484,6 +503,18 @@ export function RegistrarEncuentroClient() {
           {form.id && (registros.data ?? []).find((r) => r.id === form.id)?.estado === 'observado' && (
             <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800"><strong>Observación:</strong> {(registros.data ?? []).find((r) => r.id === form.id)?.observacion}. Al guardar, el reporte vuelve a quedar por revisar.</p>
           )}
+          {form.id && form.estado === 'subido' && (
+            <div className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">
+              <p><strong>Estás corrigiendo un reporte ya aprobado.</strong> Seguirá aprobado y el cambio quedará registrado con tu nombre.</p>
+              {(form.correcciones?.length ?? 0) > 0 && (
+                <ul className="mt-1.5 space-y-0.5" aria-label="Correcciones anteriores">
+                  {form.correcciones!.slice(-3).reverse().map((c, i) => (
+                    <li key={i}>{shortDateTime(c.fecha)} · {c.por.email}: {c.cambios.map((x) => `${fieldName(x.campo)} ${x.antes ?? '—'} → ${x.despues ?? '—'}`).join(' · ')}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
           {yaRegistrado && (
             <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">Este reporte ya se registró. Revísalo con tu administrador de campus. <button type="button" onClick={() => setDuplicado(existente.data?.existente ?? null)} className="underline">Ver detalle</button></p>
           )}
@@ -515,6 +546,7 @@ export function RegistrarEncuentroClient() {
             <div className="stats-figure-head"><h2>{figuresTitle}</h2></div>
             <div className="stats-row-list">
               {fullReport && numberInput(form.aceptoPresencial, (v) => set({ aceptoPresencial: v }), 'Aceptaron a Jesús (presencial)', 'aceptoPresencial')}
+              {showNuevos && numberInput(form.nuevos, (v) => set({ nuevos: v }), 'Personas nuevas (primera vez en el campus)', 'nuevos')}
               {fullReport && online && numberInput(form.aceptoOnline, (v) => set({ aceptoOnline: v }), 'Aceptaron a Jesús (online)', 'aceptoOnline')}
               {online && numberInput(form.espectadores, v => set({espectadores: v}), prayer ? 'Total online (espectadores)' : 'Espectadores online', 'espectadores')}
             </div>
@@ -541,7 +573,7 @@ export function RegistrarEncuentroClient() {
         </section>
 
         <div className="stats-form-actions flex flex-wrap justify-end gap-2">
-          <p className="stats-actions-hint">Revisa las cifras antes de guardar. El administrador del campus revisará el reporte para incorporarlo a Estadísticas.</p>
+          <p className="stats-actions-hint">Todos los campos son obligatorios: si no hubo, escribe 0. El administrador del campus revisará el reporte para incorporarlo a Estadísticas.</p>
           <p className="stats-actions-totals" aria-hidden="true">
             <span><strong>{sum(form.asistencia)}</strong> asistentes</span>
             <span><strong>{sum(form.voluntarios)}</strong> voluntarios</span>
@@ -604,6 +636,7 @@ export function RegistrarEncuentroClient() {
                   <span className="min-w-0 flex-1 font-semibold text-slate-800">
                     {r.encuentro}
                     {r.tipo === 'evento' && <span className="ml-2 rounded-full bg-amber-50 px-2 text-[10px] font-bold uppercase text-amber-700">Evento</span>}
+                    {(r.correcciones?.length ?? 0) > 0 && <span className="ml-2 rounded-full bg-sky-50 px-2 text-[10px] font-bold uppercase text-sky-700" title={`Última corrección: ${r.correcciones!.at(-1)!.por.email}`}>Corregido</span>}
                   </span>
                   <span className="text-xs text-slate-600">{r.totalAsistencia ?? 0} asistentes · {r.totalVoluntarios ?? 0} voluntarios · {(r.presencial?.acepto ?? 0) + (r.online?.acepto ?? 0)} aceptaron</span>
                   <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${r.estado === 'subido' ? 'bg-emerald-50 text-emerald-700' : r.estado === 'observado' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`}>

@@ -32,7 +32,15 @@ export interface ReportDraft {
   espectadores: string;
   asistencia: Record<string, string>;
   voluntarios: Record<string, string>;
+  /** Personas que llegaron por primera vez al campus. */
+  nuevos?: string;
+  /** Campos que muestra el formulario: en un reporte nuevo todos son obligatorios (mínimo 0). */
+  fields?: { asistencia: string[]; voluntarios: string[] };
 }
+
+export const MISSING = 'Falta este dato (si no hubo, escribe 0)';
+/** ¿Se pide «personas nuevas»? En los reportes presenciales completos. */
+export const asksNewPeople = (r: Pick<ReportDraft, 'modalidad' | 'fullReport'>) => r.fullReport && r.modalidad !== 'Online';
 
 const MAX_COUNT = 1_000_000;
 
@@ -68,19 +76,32 @@ export function validateReport(r: ReportDraft): Record<string, string> {
       if (error) errors[`${group}.${key}`] = error;
     }
   }
-  for (const key of ['aceptoPresencial', 'aceptoOnline', 'espectadores'] as const) {
-    const error = countError(r[key]);
+  for (const key of ['aceptoPresencial', 'aceptoOnline', 'espectadores', 'nuevos'] as const) {
+    const error = countError(r[key] ?? '');
     if (error) errors[key] = error;
   }
   if (r.isNew) {
+    const empty = (v?: string) => !(v ?? '').trim();
     if (r.tipo === 'encuentro' && !r.prayer && r.fullReport && !r.predicador.trim()) errors.predicador = 'Escribe quién predicó';
-    if (presencial && !(r.asistencia.auditorio ?? '').trim()) errors['asistencia.auditorio'] = 'Falta este dato (si no hubo, escribe 0)';
-    if (presencial && !filled(r.voluntarios)) errors.voluntarios = 'Ingresa al menos un área (si no hubo, escribe 0)';
-    if (online && !r.espectadores.trim()) errors.espectadores = 'Falta este dato (si no hubo, escribe 0)';
+    if (presencial && r.fields) {
+      // Todos los campos del reporte son obligatorios: si no hubo, se escribe 0.
+      for (const key of r.fields.asistencia) if (empty(r.asistencia[key])) errors[`asistencia.${key}`] = MISSING;
+      for (const key of r.fields.voluntarios) if (empty(r.voluntarios[key])) errors[`voluntarios.${key}`] = MISSING;
+    } else if (presencial) {
+      if (empty(r.asistencia.auditorio)) errors['asistencia.auditorio'] = MISSING;
+      if (!filled(r.voluntarios)) errors.voluntarios = 'Ingresa al menos un área (si no hubo, escribe 0)';
+    }
+    if (r.fullReport && presencial && empty(r.aceptoPresencial)) errors.aceptoPresencial = MISSING;
+    if (r.fullReport && online && empty(r.aceptoOnline)) errors.aceptoOnline = MISSING;
+    if (asksNewPeople(r) && r.nuevos !== undefined && empty(r.nuevos)) errors.nuevos = MISSING;
+    if (online && empty(r.espectadores)) errors.espectadores = MISSING;
   }
   const asistentes = total(r.asistencia);
   if (!errors.aceptoPresencial && asistentes > 0 && Number(r.aceptoPresencial) > asistentes) {
     errors.aceptoPresencial = `No puede ser mayor que los asistentes (${asistentes})`;
+  }
+  if (!errors.nuevos && asistentes > 0 && Number(r.nuevos ?? 0) > asistentes) {
+    errors.nuevos = `No puede ser mayor que los asistentes (${asistentes})`;
   }
   return errors;
 }

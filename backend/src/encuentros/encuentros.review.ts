@@ -35,11 +35,13 @@ const isAuthor = (user: RecordUser, record: { registradoPor?: { uid?: unknown } 
   record.registradoPor?.uid != null && String(record.registradoPor.uid) === String(user.sub);
 
 /**
- * Puede editar: el revisor siempre; mientras no esté subido, quien tiene
+ * Puede editar: el revisor y el equipo de Estadísticas siempre; mientras no esté subido, quien tiene
  * «Editar encuentros» en el campus o quien lo registró (para corregir lo observado).
  */
 export function canEditReport(user: RecordUser, record: any, reviewer: boolean): string | null {
   if (reviewer) return null;
+  // El equipo de Estadísticas corrige datos ya subidos sin que el campus reenvíe el reporte (queda registrada la corrección).
+  if (hasPermission(user.permissions ?? [], 'estadisticas:manage')) return null;
   if (estadoDe(record) === 'subido') return 'Este reporte ya fue subido; solo el administrador del campus puede modificarlo';
   if ((hasPermission(user.permissions ?? [], 'encuentros:edit') && sameCampus(user, record)) || isAuthor(user, record)) return null;
   return 'No puedes editar este reporte';

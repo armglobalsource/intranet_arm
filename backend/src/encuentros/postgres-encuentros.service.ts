@@ -7,6 +7,7 @@ import { allCampus, assertRecordCampus, RecordUser, sameEncuentroLabel } from '.
 import { hasPermission } from '../common/permissions';
 import { existingReport, HOLE_DAYS, nowInSantiago } from './encuentros.pending';
 import { canDeleteReport, canEditReport, canReview, estadoDe, isUploaded } from './encuentros.review';
+import { withCorrection } from './encuentros.corrections';
 import { validDay } from '../estadisticas/statistics-range';
 import { controlStart, weekStart, weeklyControl } from './encuentros.control';
 import { PostgresNotificationsService } from '../notifications/postgres-notifications.service';
@@ -189,6 +190,8 @@ export class PostgresEncuentrosService {
       online:           { acepto: dto.online?.acepto ?? 0, espectadores: dto.online?.espectadores ?? 0 },
       asistencia:       { ...(dto.asistencia ?? {}) },
       voluntarios:      { ...(dto.voluntarios ?? {}) },
+      // Personas nuevas: sin dato (null) en los reportes que no lo informaron.
+      nuevos:           dto.nuevos ?? null,
       // Totales calculados en el servidor — nunca se confía en el cliente
       totalAsistencia:  sumCounts(dto.asistencia),
       totalVoluntarios: sumCounts(dto.voluntarios),
@@ -250,6 +253,7 @@ export class PostgresEncuentrosService {
       data.voluntarios = { ...dto.voluntarios };
       data.totalVoluntarios = sumCounts(dto.voluntarios);
     }
+    if (dto.nuevos !== undefined) data.nuevos = dto.nuevos;
     if (dto.presencial !== undefined || dto.asistencia !== undefined || dto.voluntarios !== undefined) {
       data.presencial = {
         ...(current.presencial ?? {}), ...(data.presencial ?? {}),
@@ -258,6 +262,11 @@ export class PostgresEncuentrosService {
       };
     }
 
+    // Un reporte ya subido que se corrige sigue subido: el historial guarda qué cambió y quién lo cambió.
+    if (current.estado === 'subido') {
+      const correcciones = withCorrection(current, data, { uid: user.sub, email: user.email });
+      if (correcciones) data.correcciones = correcciones;
+    }
     // Un reporte observado que corrige quien lo envió vuelve a quedar por revisar.
     const resubmitted = !reviewer && current.estado === 'observado';
     if (resubmitted) Object.assign(data, { estado: 'enviado', observacion: null });

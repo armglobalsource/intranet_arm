@@ -23,7 +23,11 @@ export interface WeeklyRow {
   id?: string;
   /** null: el reporte aún no cuenta (sin reporte, por revisar, observado o programado). */
   totales: { totalGral: number; totalAudit: number | null; paj: number } | null;
+  /** Personas nuevas del reporte presencial que cuenta; null si no se informó. */
+  nuevos?: number | null;
 }
+/** Nota de contexto de una semana (p. ej. Navidad): explica un volumen inusual. Sin campus, aplica a todos. */
+export interface WeeklyNote { campusId: number | null; campus: string | null; semana: string; texto: string; inusual: boolean }
 export interface DayBlock { fecha: string; dia: string; paises: { pais: string; filas: WeeklyRow[]; subtotal: Totals }[]; total: Totals }
 /** n/a: el campus no tiene encuentro ese día · S/R: sin reporte · P/R: por revisar · Obs.: devuelto con observación · Prog.: aún no ocurre. */
 export type Cell = Totals | 'n/a' | 'S/R' | 'P/R' | 'Obs.' | 'Prog.';
@@ -34,6 +38,8 @@ export interface CampusComparison {
   diferencia: Totals;
   /** Eventos (p. ej. JVNS X TEENS) sumados en los totales semanales. */
   eventos: string[];
+  /** Personas nuevas de cada semana (solo reportes que cuentan y lo informaron). */
+  nuevas: { anterior: number; actual: number };
 }
 export interface WeeklyReport {
   semana: { desde: string; hasta: string };
@@ -46,6 +52,10 @@ export interface WeeklyReport {
   resumen: { incluidos: number; sinReporte: number; porRevisar: number; observados: number; programados: number };
   /** La semana todavía no termina (hora de Chile). */
   enCurso: boolean;
+  /** Personas nuevas que llegaron a los campus: para contrastar con P.A.J. */
+  nuevas: { anterior: number; actual: number; diferencia: number };
+  /** Notas de contexto de esta semana y la anterior. */
+  notas: WeeklyNote[];
 }
 
 const zero = (): Totals => ({ totalGral: 0, totalAudit: 0, paj: 0 });
@@ -113,7 +123,8 @@ export function weeklyRows(
       const asistentes = typeof r.totalAsistencia === 'number' ? r.totalAsistencia : sumCounts(r.asistencia);
       const voluntarios = typeof r.totalVoluntarios === 'number' ? r.totalVoluntarios : sumCounts(r.voluntarios);
       rows.push({ ...base, modalidad: 'Presencial', tipo: evento ? nombreEvento : 'Encuentro',
-        totales: cuenta ? { totalGral: asistentes + voluntarios, totalAudit: num(r.asistencia?.auditorio), paj: num(r.presencial?.acepto) } : null });
+        totales: cuenta ? { totalGral: asistentes + voluntarios, totalAudit: num(r.asistencia?.auditorio), paj: num(r.presencial?.acepto) } : null,
+        nuevos: cuenta && typeof r.nuevos === 'number' ? num(r.nuevos) : null });
     }
     if (isOnline(r.modalidad)) {
       rows.push({ ...base, modalidad: 'On Line', tipo: evento ? nombreEvento : 'Enc. Global',
@@ -174,7 +185,7 @@ function campusWeek(rows: WeeklyRow[], campus: WeeklyCampus, dias: string[]) {
 
 export function buildWeeklyReport(
   records: any[], campuses: WeeklyCampus[], semana: string,
-  opts: { incluirPorRevisar: boolean; now: { date: string; time: string } },
+  opts: { incluirPorRevisar: boolean; now: { date: string; time: string }; notas?: WeeklyNote[] },
 ): WeeklyReport {
   const desde = mondayOf(semana), hasta = addDays(desde, 6);
   const prevDesde = addDays(desde, -7), prevHasta = addDays(desde, -1);
@@ -183,6 +194,7 @@ export function buildWeeklyReport(
 
   const totalOf = (rows: WeeklyRow[]) => { const t = zero(); rows.forEach((r) => r.totales && add(t, r.totales)); return t; };
   const actual = totalOf(actuales), anterior = totalOf(anteriores);
+  const nuevasDe = (rows: WeeklyRow[], campusId?: number) => rows.filter((r) => campusId == null || r.campusId === campusId).reduce((n, r) => n + (r.nuevos ?? 0), 0);
 
   const visibles = campuses.filter((c) => c.isActive !== false || [...actuales, ...anteriores].some((r) => r.campusId === Number(c.id)));
   const comparacion: CampusComparison[] = visibles
@@ -193,7 +205,8 @@ export function buildWeeklyReport(
         .sort((a, b) => dayOrder(a) - dayOrder(b));
       const act = campusWeek(actuales, c, dias), ant = campusWeek(anteriores, c, dias);
       const eventos = [...new Set(actuales.filter((r) => r.campusId === Number(c.id) && r.evento && r.totales).map((r) => r.tipo))];
-      return { campusId: Number(c.id), campus: c.name, pais: countryName(c.country), dias, anterior: ant, actual: act, diferencia: diff(act.semana, ant.semana), eventos };
+      return { campusId: Number(c.id), campus: c.name, pais: countryName(c.country), dias, anterior: ant, actual: act, diferencia: diff(act.semana, ant.semana), eventos,
+        nuevas: { anterior: nuevasDe(anteriores, Number(c.id)), actual: nuevasDe(actuales, Number(c.id)) } };
     })
     .sort((a, b) => countryRank(a.pais).localeCompare(countryRank(b.pais)) || a.campus.localeCompare(b.campus, 'es'));
 
@@ -214,5 +227,8 @@ export function buildWeeklyReport(
       programados: count('programado'),
     },
     enCurso: opts.now.date <= hasta,
+    nuevas: { anterior: nuevasDe(anteriores), actual: nuevasDe(actuales), diferencia: nuevasDe(actuales) - nuevasDe(anteriores) },
+    notas: (opts.notas ?? []).filter((n) => n.semana >= prevDesde && n.semana <= hasta)
+      .map((n) => ({ campusId: n.campusId, campus: n.campus, semana: n.semana, texto: n.texto, inusual: n.inusual })),
   };
 }

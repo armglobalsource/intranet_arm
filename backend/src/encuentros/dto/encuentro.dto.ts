@@ -88,6 +88,10 @@ export class CreateEncuentroDto {
 
   @IsOptional() @ValidateNested() @Type(() => VoluntariosDto)
   voluntarios?: VoluntariosDto;
+
+  /** Personas que llegan por primera vez al campus; se contrasta con quienes aceptan a Jesús. */
+  @IsOptional() @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER)
+  nuevos?: number;
 }
 
 export class ObservarEncuentroDto {
@@ -117,4 +121,7 @@ export class UpdateEncuentroDto {
 
   @IsOptional() @ValidateNested() @Type(() => VoluntariosDto)
   voluntarios?: VoluntariosDto;
+
+  @IsOptional() @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER)
+  nuevos?: number;
 }

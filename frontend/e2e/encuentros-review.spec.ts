@@ -61,6 +61,9 @@ for (const width of [320, 393, 834]) {
     await page.getByLabel('Aceptaron a Jesús (presencial)', { exact: true }).fill('3');
     await page.getByLabel('Aceptaron a Jesús (online)', { exact: true }).fill('2');
     await page.getByLabel('Espectadores online', { exact: true }).fill('80');
+    await page.getByLabel('Personas nuevas (primera vez en el campus)', { exact: true }).fill('7');
+    // Todos los campos son obligatorios: lo que no hubo se registra con 0.
+    for (const input of await page.locator('.stats-row-field input').all()) if (!(await input.inputValue())) await input.fill('0');
     const inputs = page.locator('.stats-row-field input');
     expect(await inputs.evaluateAll(nodes => nodes.every(el => el.scrollWidth <= el.clientWidth))).toBe(true);
     // Las cifras quedan en una columna alineada a la derecha, una fila por categoría.
@@ -73,9 +76,11 @@ for (const width of [320, 393, 834]) {
     await page.getByRole('button', { name: 'Guardar registro', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Reporte enviado:' })).toBeInViewport();
     const sent = calls.find(c => c.method === 'POST' && c.path === '/encuentros')?.body;
-    expect(sent.asistencia).toEqual({ auditorio: 125, kids: 15 });
-    expect(sent.voluntarios).toEqual({ servicio: 12 });
+    expect(sent.asistencia).toMatchObject({ auditorio: 125, kids: 15 });
+    expect(Object.entries(sent.asistencia).filter(([k]) => !['auditorio', 'kids'].includes(k)).every(([, v]) => v === 0)).toBe(true);
+    expect(sent.voluntarios).toMatchObject({ servicio: 12 });
     expect(sent.online).toEqual({ acepto: 2, espectadores: 80 });
+    expect(sent.nuevos).toBe(7);
   });
 }
 
@@ -144,14 +149,15 @@ test('validaciones: marca los campos que faltan y no envía el reporte', async (
   await expect(page.getByRole('alert').filter({ hasText: 'campos marcados en rojo' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Encuentro', exact: true })).toHaveAttribute('aria-invalid', 'true');
   await expect(page.getByRole('combobox', { name: 'Encuentro', exact: true })).toBeFocused();
-  await expect(page.getByText('Ingresa al menos un área (si no hubo, escribe 0)')).toBeVisible();
+  await expect(page.getByText('Falta este dato (si no hubo, escribe 0)').first()).toBeVisible();
+  await expect(page.getByRole('spinbutton', { name: 'Personas nuevas (primera vez en el campus)', exact: true })).toHaveAttribute('aria-invalid', 'true');
   await page.getByRole('combobox', { name: 'Encuentro', exact: true }).selectOption('__otro__');
   await page.getByLabel('Nombre del encuentro').fill('Encuentro Martes 19:00 hrs');
   // Con el error a la vista se busca por nombre accesible (el texto del error no es parte del nombre).
   await page.getByRole('textbox', { name: 'Predicador', exact: true }).fill('Pastor de prueba');
   await page.getByRole('spinbutton', { name: 'Auditorio', exact: true }).fill('20');
   await page.getByRole('spinbutton', { name: 'Equipo de servicio', exact: true }).fill('3');
-  await page.getByLabel('Aceptaron a Jesús (presencial)', { exact: true }).fill('40');
+  await page.getByRole('spinbutton', { name: 'Aceptaron a Jesús (presencial)', exact: true }).fill('40');
   await page.getByRole('button', { name: 'Guardar registro', exact: true }).click();
   await expect(page.getByText('No puede ser mayor que los asistentes (20)')).toBeVisible();
   expect(calls.some((c) => c.method === 'POST' && c.path === '/encuentros')).toBe(false);
@@ -196,6 +202,8 @@ test('reporte duplicado al guardar: la API responde 409 y se muestra la misma ve
   await page.getByLabel('Predicador', { exact: true }).fill('Pastor de prueba');
   await page.getByLabel('Auditorio', { exact: true }).fill('90');
   await page.getByLabel('Equipo de servicio', { exact: true }).fill('8');
+  // Todos los campos son obligatorios: lo que no hubo se registra con 0.
+  for (const input of await page.locator('.stats-row-field input').all()) if (!(await input.inputValue())) await input.fill('0');
   await page.getByRole('button', { name: 'Guardar registro', exact: true }).click();
   const dialog = page.getByRole('alertdialog', { name: 'Este reporte ya se registró' });
   await expect(dialog).toContainText('otra@example.test');

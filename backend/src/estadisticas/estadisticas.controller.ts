@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Get, Post, Put, Query, UseGuards,
+  BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query, UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
@@ -17,6 +17,9 @@ import { PostgresEstadisticasService } from './postgres-estadisticas.service';
 import { GroupBy } from './postgres-estadisticas.service';
 import { RecordType } from './postgres-estadisticas.service';
 import { statisticsRange } from './statistics-range';
+import { StatisticsNotesService } from './statistics-notes.service';
+import { StatisticsTeamService } from './statistics-team.service';
+import { AddTeamMemberDto, SaveStatisticsNoteDto } from './dto/statistics-admin.dto';
 
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @RequirePermission('estadisticas:view')
@@ -27,7 +30,56 @@ export class EstadisticasController {
     private readonly mailer: ResendMailerService,
     private readonly config: ConfigService,
     private readonly settings: WeeklyReportSettings,
+    private readonly notes: StatisticsNotesService,
+    private readonly team: StatisticsTeamService,
   ) {}
+
+  // ── Notas de contexto (semanas con volumen inusual) ─────────────────────
+
+  @Get('notas')
+  listNotes(@Query('desde') desde: string, @Query('hasta') hasta: string, @CurrentUser() user: any) {
+    if (!validDay(desde ?? '') || !validDay(hasta ?? '') || desde > hasta) throw new BadRequestException('Rango inválido');
+    const all = hasPermission(user.permissions ?? [], 'estadisticas:viewAll');
+    return this.notes.list(desde, hasta, all ? null : [Number(user.campusId)].filter((id) => Number.isSafeInteger(id) && id > 0));
+  }
+
+  @Put('notas')
+  @RequirePermission('estadisticas:manage')
+  saveNote(@Body() dto: SaveStatisticsNoteDto, @CurrentUser() user: any) {
+    return this.notes.save(dto, Number(user.sub));
+  }
+
+  @Delete('notas/:id')
+  @RequirePermission('estadisticas:manage')
+  removeNote(@Param('id') id: string) {
+    return this.notes.remove(id);
+  }
+
+  // ── Equipo de Estadísticas (administradores del módulo) ─────────────────
+
+  @Get('equipo')
+  @RequirePermission('estadisticas:manage')
+  teamMembers() {
+    return this.team.members();
+  }
+
+  @Get('equipo/candidatos')
+  @RequirePermission('roles:manage')
+  teamCandidates(@Query('q') q?: string) {
+    return this.team.candidates(String(q ?? '').slice(0, 80));
+  }
+
+  @Post('equipo')
+  @RequirePermission('roles:manage')
+  addTeamMember(@Body() dto: AddTeamMemberDto) {
+    return this.team.add(dto.userId);
+  }
+
+  @Delete('equipo/:userId')
+  @RequirePermission('roles:manage')
+  removeTeamMember(@Param('userId', ParseIntPipe) userId: number) {
+    return this.team.remove(userId);
+  }
 
   private reportUrl(semana: string) {
     const origin = (this.config.get<string>('FRONTEND_URL') ?? '').replace(/\/+$/, '');

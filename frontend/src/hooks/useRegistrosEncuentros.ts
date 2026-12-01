@@ -35,9 +35,13 @@ export interface RegistroEncuentro {
   observacion?: string | null;
   revisadoPor?: { uid: string | number; email: string };
   fechaRevision?: string;
+  /** Personas que llegaron por primera vez al campus; null si el reporte no lo informó. */
+  nuevos?: number | null;
+  /** Correcciones del equipo de Estadísticas sobre el reporte ya subido. */
+  correcciones?: { por: { uid: string | number; email: string }; fecha: string; cambios: { campo: string; antes: number | string | null; despues: number | string | null }[] }[];
 }
 
-export type RegistroInput = Omit<RegistroEncuentro, 'id' | 'campusId' | 'totalAsistencia' | 'totalVoluntarios' | 'registradoPor' | 'estado' | 'observacion' | 'revisadoPor' | 'fechaRevision' | 'fechaPrecision' | 'periodo'> & { idempotencyKey?: string };
+export type RegistroInput = Omit<RegistroEncuentro, 'id' | 'campusId' | 'totalAsistencia' | 'totalVoluntarios' | 'registradoPor' | 'estado' | 'observacion' | 'revisadoPor' | 'fechaRevision' | 'fechaPrecision' | 'periodo' | 'correcciones'> & { idempotencyKey?: string };
 
 const KEY = ['encuentros', 'registros'] as const;
 

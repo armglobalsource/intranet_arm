@@ -11,7 +11,7 @@ import { useSystemRoles } from '@/hooks/useRoles';
 import { useImpersonation } from '@/hooks/useImpersonation';
 import { useNotifications } from '@/hooks/useNotifications';
 import { api } from '@/lib/api';
-import { STATS_ROOT, STATS_VIEWS, statsHref } from '@/lib/statistics-navigation';
+import { STATS_ROOT, STATS_VIEWS, statsHref, statsViewPermission } from '@/lib/statistics-navigation';
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -221,7 +221,7 @@ const NAV: NavGroup[] = [
   { href: '/dashboard/produccion-general/finanzas', label: 'Finanzas', section: 'Producción', icon: SiembraIcon, permission: 'finanzas:view' },
   { href: STATS_ROOT, label: 'Estadísticas', section: 'Análisis y operación', icon: StatsIcon,
     children: [
-      ...STATS_VIEWS.map(view => ({ href: statsHref(view.slug), label: view.label, icon: MinisterioSubIcon, permission: view.id === 'weekly' ? 'estadisticas:viewAll' : 'estadisticas:view' })),
+      ...STATS_VIEWS.map(view => ({ href: statsHref(view.slug), label: view.label, icon: MinisterioSubIcon, permission: statsViewPermission(view.id) })),
       { href: `${STATS_ROOT}/registrar`, label: 'Registrar encuentro', icon: TecnicosIcon, permission: 'encuentros:create' },
       { href: `${STATS_ROOT}/revisar`, label: 'Revisar reportes', icon: FichaIcon, permission: 'encuentros:review' },
     ],
