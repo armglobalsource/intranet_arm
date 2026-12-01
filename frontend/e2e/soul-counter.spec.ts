@@ -20,14 +20,15 @@ async function tv(page: Page) {
   return state;
 }
 
-test('TV 1920px: muestra el total y su campus, y celebra cuando se aprueba un reporte', async ({ page }) => {
+test('TV 1920px: muestra solo el total y celebra cuando se aprueba un reporte', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   const state = await tv(page);
   await page.goto('/contador?campus=puente-alto');
   await page.clock.runFor(3000);
   await expect(page.getByRole('heading', { name: 'Personas que han recibido a Jesús' })).toBeVisible();
   await expect(page.getByLabel('16.398 personas')).toHaveText('16.398');
-  await expect(page.getByText('Campus Puente Alto:')).toContainText('1.733');
+  // Solo el título y el número: sin la línea «Desde 2020» ni la cifra del campus.
+  await expect(page.getByText(/Desde 2020|^Campus /)).toHaveCount(0);
   await page.screenshot({ path: 'test-results/contador-1920.png' });
 
   // Puente Alto sube un reporte aprobado con 12 decisiones: en la siguiente consulta aparece Jesús.
@@ -45,18 +46,16 @@ test('TV 1920px: muestra el total y su campus, y celebra cuando se aprueba un re
   await page.clock.runFor(9000);
   await expect(page.getByRole('status')).toHaveCount(0);
   await expect(page.getByLabel('16.410 personas')).toHaveText('16.410');
-  await expect(page.getByText('Campus Puente Alto:')).toContainText('1.745');
   expect(state.calls).toBeGreaterThanOrEqual(2);
 });
 
-test('una corrección a la baja cambia el número sin celebrar; sin campus muestra solo el total', async ({ page }) => {
+test('una corrección a la baja cambia el número sin celebrar', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const state = await tv(page);
   state.approved = true;
   await page.goto('/contador');
   await page.clock.runFor(3000);
   await expect(page.getByLabel('16.410 personas')).toHaveText('16.410');
-  await expect(page.getByText(/^Campus /)).toHaveCount(0);
   state.approved = false;
   await page.clock.runFor(20_000);
   await expect(page.getByLabel('16.398 personas')).toHaveText('16.398');
@@ -73,5 +72,5 @@ test('modo prueba y celular: la celebración se ve sin desbordes', async ({ page
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/contador-prueba-393.png' });
   await page.clock.runFor(10_000);
-  await expect(page.getByText('Campus Santiago:')).toContainText('12.917');
+  await expect(page.getByLabel('16.398 personas')).toHaveText('16.398');
 });

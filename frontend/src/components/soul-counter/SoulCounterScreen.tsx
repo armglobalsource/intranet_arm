@@ -127,8 +127,6 @@ export function SoulCounterScreen() {
     return () => { document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('mousemove', onMove); window.clearTimeout(t); void lock?.release?.(); };
   }, []);
 
-  const campus = data ? findCampus(data.campus, campusParam) : undefined;
-  const year = data?.desde?.slice(0, 4) ?? '2020';
   const updated = data ? new Date(data.actualizado).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : null;
 
   return (
@@ -145,15 +143,15 @@ export function SoulCounterScreen() {
           <p className={s.number} aria-label={data ? `${formatCount(data.total)} personas` : 'Cargando'}>{data ? formatCount(shown.total) : '—'}</p>
         )}
       </div>
-      {party ? (
-        <p key={party.key} ref={captionRef} className={s.caption} role="status">
-          <strong>+{formatCount(party.delta)}</strong> <span>{celebrationText(party.delta)}</span>
-          {party.campus.length > 0 && <em>{party.campus.slice(0, 4).join(' · ')}</em>}
-        </p>
-      ) : (
-        <p className={s.since}>Desde {year} · todos los campus de ARM Global</p>
-      )}
-      {campus && <p className={s.campus}>Campus {campus.nombre}: <strong>{formatCount(shown.campus)}</strong></p>}
+      {/* Espacio reservado para la leyenda de la celebración: el número no salta cuando aparece. */}
+      <div className={s.captionSlot}>
+        {party && (
+          <p key={party.key} ref={captionRef} className={s.caption} role="status">
+            <strong>+{formatCount(party.delta)}</strong> <span>{celebrationText(party.delta)}</span>
+            {party.campus.length > 0 && <em>{party.campus.slice(0, 4).join(' · ')}</em>}
+          </p>
+        )}
+      </div>
       <p className={s.footer}>
         {updated && <span>Actualizado {updated}</span>}
         {failures >= 2 && <span className={s.offline}>Sin conexión · reintentando</span>}
