@@ -9,6 +9,7 @@ export const STATS_VIEWS = [
   { id: 'quality', slug: 'calidad', label: 'Calidad de datos', description: 'Cobertura del período y datos que necesitan revisión.' },
   { id: 'records', slug: 'registros', label: 'Registros', description: 'Consulta el detalle que respalda los indicadores.' },
   { id: 'team', slug: 'equipo', label: 'Equipo', description: 'Quiénes administran Estadísticas: dales o quítales acceso.' },
+  { id: 'manual', slug: 'manual', label: 'Manual', description: 'Cómo registrar, revisar, corregir y analizar los reportes.' },
 ] as const;
 export type StatsView = typeof STATS_VIEWS[number]['id'];
 /** Permiso que muestra cada vista en el menú. */

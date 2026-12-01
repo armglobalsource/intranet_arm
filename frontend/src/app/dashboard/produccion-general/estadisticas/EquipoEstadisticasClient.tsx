@@ -66,7 +66,7 @@ export function EquipoEstadisticasClient() {
           <h1 className="mt-1 text-2xl font-bold text-slate-900">Equipo de Estadísticas</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">Las personas que administran el módulo. {canAssign ? 'Busca a alguien para darle acceso o quítaselo con un clic.' : 'Para sumar a alguien, pídeselo a un administrador del sistema.'}</p>
         </div>
-        <Link href={STATS_ROOT} className="rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-700">Ver estadísticas</Link>
+        <div className="flex flex-wrap gap-2"><Link href={`${STATS_ROOT}/manual`} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">Manual de uso</Link><Link href={STATS_ROOT} className="rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-700">Ver estadísticas</Link></div>
       </header>
 
       {notice && <p role={notice.ok ? 'status' : 'alert'} className={`rounded-xl border px-4 py-3 text-sm font-semibold ${notice.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-700'}`}>{notice.text}</p>}

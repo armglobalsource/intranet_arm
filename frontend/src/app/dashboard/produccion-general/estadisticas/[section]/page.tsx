@@ -4,6 +4,7 @@ import { EstadisticasClient } from '../EstadisticasClient';
 import { ControlReportesClient } from '../ControlReportesClient';
 import { ReporteSemanalClient } from '../ReporteSemanalClient';
 import { EquipoEstadisticasClient } from '../EquipoEstadisticasClient';
+import { ManualEstadisticasClient } from '../ManualEstadisticasClient';
 
 export function generateStaticParams() {
   return STATS_VIEWS.filter(view => view.slug).map(view => ({ section: view.slug }));
@@ -17,5 +18,6 @@ export default function StatisticsSection({ params }: { params: { section: strin
   if (params.section === 'operacion') return <ControlReportesClient />;
   if (params.section === 'reporte-semanal') return <ReporteSemanalClient />;
   if (params.section === 'equipo') return <EquipoEstadisticasClient />;
+  if (params.section === 'manual') return <ManualEstadisticasClient />;
   return <EstadisticasClient />;
 }

@@ -172,3 +172,27 @@ test('indicadores: personas nuevas junto a decisiones y semana inusual en rojo e
   await expect(page.getByText('Corregido', { exact: true })).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Corregir' }).first()).toHaveAttribute('href', /registrar\?editar=r/);
 });
+
+for (const width of [393, 1280]) {
+  test(`manual ${width}px: se lee en línea con índice y sin desbordes`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await login(page, STATS_TEAM);
+    await api(page, () => []);
+    await page.goto('/dashboard/produccion-general/estadisticas/manual');
+    await expect(page.getByRole('heading', { name: 'Manual de Estadísticas 2027' })).toBeVisible();
+    const toc = page.getByRole('navigation', { name: 'Contenido del manual' });
+    await expect(toc.getByRole('link')).toHaveCount(11);
+    await toc.getByRole('link', { name: '5. Corregir un dato aprobado' }).click();
+    await expect(page.getByRole('heading', { name: '5. Corregir un dato ya aprobado' })).toBeInViewport();
+    await expect(page.getByRole('img', { name: /solo cuando el administrador del campus lo aprueba/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: `test-results/stats-manual-${width}.png` });
+  });
+}
+
+test('manual: sin permisos de estadísticas no se muestra', async ({ page }) => {
+  await login(page, []);
+  await api(page, () => []);
+  await page.goto('/dashboard/produccion-general/estadisticas/manual');
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
