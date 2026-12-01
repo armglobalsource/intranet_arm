@@ -24,12 +24,12 @@
 .offline { color: #fca5a5; }
 .fullscreen { position: absolute; top: 3vh; right: 3vw; padding: .6em 1em; border: 1px solid rgba(255, 255, 255, .3); border-radius: 999px; background: rgba(0, 0, 0, .3); color: #fff; font: inherit; font-size: clamp(.75rem, 1vw, 1rem); cursor: pointer; }
 
-/* Celebración: aparece Jesús de luz, se anuncia cuánto subió y luego el número cuenta hacia arriba. */
+/* Celebración: aparece Jesús animado, se anuncia cuánto subió y luego el número cuenta hacia arriba. */
 .party {
   position: absolute; inset: 0; z-index: 2;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh;
   background: radial-gradient(ellipse at 50% 40%, rgba(40, 52, 90, .96) 0%, rgba(5, 9, 20, .97) 70%);
-  animation: partyIn 6.6s ease forwards; pointer-events: none;
+  animation: partyIn 8s ease forwards; pointer-events: none;
 }
 .rays {
   position: absolute; top: 38%; left: 50%; width: 170vmax; height: 170vmax; translate: -50% -50%;
@@ -39,10 +39,6 @@
   animation: spin 60s linear infinite;
 }
 .glow { position: absolute; top: 34%; left: 50%; width: 70vmin; height: 70vmin; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 244, 200, .55) 0%, rgba(253, 224, 71, .18) 40%, transparent 70%); animation: breathe 3s ease-in-out infinite; }
-.jesus { position: relative; height: 54vh; width: auto; filter: drop-shadow(0 0 24px rgba(253, 224, 71, .65)) drop-shadow(0 0 70px rgba(253, 224, 71, .35)); animation: rise 1.8s cubic-bezier(.2, .8, .2, 1) both; }
-.armL, .armR { transform-box: view-box; }
-.armL { transform-origin: 176px 162px; animation: armL 1.9s .5s cubic-bezier(.3, .7, .2, 1) both; }
-.armR { transform-origin: 224px 162px; animation: armR 1.9s .5s cubic-bezier(.3, .7, .2, 1) both; }
 .plus { position: relative; margin: 0; font-size: clamp(3rem, 10vw, 13rem); font-weight: 800; line-height: 1; color: #fde68a; text-shadow: 0 0 40px rgba(253, 224, 71, .5); font-variant-numeric: tabular-nums; animation: pop .8s 1.3s cubic-bezier(.2, 1.4, .4, 1) both; }
 .phrase { position: relative; margin: 0; font-size: clamp(1.3rem, 3.3vw, 4rem); font-weight: 700; color: #fff; animation: fadeUp 1s 1.7s ease both; }
 .where { position: relative; margin: 0; font-size: clamp(1rem, 2vw, 2.4rem); color: rgba(255, 255, 255, .75); animation: fadeUp 1s 2.1s ease both; }
@@ -50,12 +46,9 @@
 @keyframes partyIn { 0% { opacity: 0; } 10% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes spin { to { rotate: 360deg; } }
 @keyframes breathe { 50% { scale: 1.08; opacity: .85; } }
-@keyframes rise { from { opacity: 0; transform: translateY(7vh) scale(.9); } to { opacity: 1; transform: none; } }
-@keyframes armL { from { transform: rotate(-75deg); } to { transform: rotate(0deg); } }
-@keyframes armR { from { transform: rotate(75deg); } to { transform: rotate(0deg); } }
 @keyframes pop { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(2vh); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .rays, .glow, .jesus, .armL, .armR, .plus, .phrase, .where { animation: none; }
+  .rays, .glow, .plus, .phrase, .where { animation: none; }
 }

@@ -2,52 +2,19 @@
 
 // Pantalla para las TV de los campus: total de personas que han recibido a Jesús desde 2020.
 // Consulta cada 20 segundos; cuando un campus sube reportes aprobados y el total crece,
-// aparece Jesús de luz con los brazos abiertos, se anuncia cuánto subió y el número cuenta hacia arriba.
+// aparece Jesús animado con los brazos abiertos, se anuncia cuánto subió y el número cuenta hacia arriba.
 // ?campus=santiago muestra además el aporte de ese campus · ?prueba=1 reproduce la celebración al abrir.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { celebrationText, findCampus, formatCount, increments, type SoulCount } from '@/lib/soul-counter';
 import s from './soul-counter.module.css';
+import { FloatingHearts, JesusCharacter } from './JesusCharacter';
 
 const POLL_MS = 20_000;
-/** La celebración dura 6,6 s; el número empieza a contar cuando se va. */
-const PARTY_MS = 6_600, COUNT_AT_MS = 5_400, COUNT_MS = 3_200;
+/** La celebración dura 8 s; el número empieza a contar cuando se va. */
+const PARTY_MS = 8_000, COUNT_AT_MS = 6_600, COUNT_MS = 3_200;
 const ENDPOINT = '/api/v1/public/contador-almas';
-
-/** Silueta de luz, sin rostro, que abre los brazos. */
-function JesusLight() {
-  return (
-    <svg className={s.jesus} viewBox="0 0 400 520" role="img" aria-label="Jesús con los brazos abiertos">
-      <defs>
-        <radialGradient id="soul-robe" cx="50%" cy="28%" r="80%">
-          <stop offset="0%" stopColor="#fffdf3" />
-          <stop offset="55%" stopColor="#fde68a" />
-          <stop offset="100%" stopColor="#f59e0b" stopOpacity=".85" />
-        </radialGradient>
-        <radialGradient id="soul-halo" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#fffbe6" stopOpacity=".95" />
-          <stop offset="60%" stopColor="#fde68a" stopOpacity=".45" />
-          <stop offset="100%" stopColor="#fde68a" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle cx="200" cy="90" r="62" fill="url(#soul-halo)" />
-      {/* Mangas acampanadas: la tela cae desde la muñeca hasta la axila. */}
-      <g className={s.armL}>
-        <path d="M180 148 C140 146 100 128 62 106 L57 127 C84 150 102 178 110 216 C134 208 158 198 182 192 Z" fill="url(#soul-robe)" />
-        <circle cx="53" cy="113" r="10" fill="#fffbe6" />
-      </g>
-      <g className={s.armR}>
-        <path d="M220 148 C260 146 300 128 338 106 L343 127 C316 150 298 178 290 216 C266 208 242 198 218 192 Z" fill="url(#soul-robe)" />
-        <circle cx="347" cy="113" r="10" fill="#fffbe6" />
-      </g>
-      {/* Túnica con vuelo hacia el borde. */}
-      <path d="M200 122 C182 122 170 132 164 150 C150 260 132 380 110 478 Q200 508 290 478 C268 380 250 260 236 150 C230 132 218 122 200 122 Z" fill="url(#soul-robe)" />
-      <path d="M200 150 C198 260 196 380 200 486" fill="none" stroke="#fffbe6" strokeOpacity=".45" strokeWidth="3" />
-      <circle cx="200" cy="92" r="26" fill="#fffbe6" />
-    </svg>
-  );
-}
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
@@ -172,7 +139,8 @@ export function SoulCounterScreen() {
         <div key={party.key} className={s.party} role="status">
           <div className={s.rays} aria-hidden="true" />
           <div className={s.glow} aria-hidden="true" />
-          <JesusLight />
+          <FloatingHearts />
+          <JesusCharacter />
           <p className={s.plus}>+{formatCount(party.delta)}</p>
           <p className={s.phrase}>{celebrationText(party.delta)}</p>
           {party.campus.length > 0 && <p className={s.where}>{party.campus.slice(0, 4).join(' · ')}</p>}
