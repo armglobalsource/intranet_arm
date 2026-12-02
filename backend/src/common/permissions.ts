@@ -213,3 +213,8 @@ export function hasPermission(userPermissions: string[], required: string): bool
   const [resource] = required.split(':');
   return userPermissions.includes(`${resource}:*`);
 }
+
+/** Suma a los permisos del rol los accesos dados por persona (Equipo de eventos), sin duplicar. */
+export function withGrants(rolePermissions: string[], grants: string[]): string[] {
+  return grants.length ? [...new Set([...rolePermissions, ...grants])] : rolePermissions;
+}

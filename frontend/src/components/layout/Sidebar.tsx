@@ -206,6 +206,7 @@ const NAV: NavGroup[] = [
       { href: '/dashboard/eventos/gestion', label: 'Gestión de eventos', icon: MinisterioSubIcon, permission: 'eventos:access' },
       { href: '/dashboard/eventos/acceso', label: 'Control de acceso', icon: MinisterioSubIcon, permission: 'eventos:door' },
       { href: '/dashboard/eventos/configuracion', label: 'Categorías', icon: MinisterioSubIcon, permission: 'eventos:manageAll' },
+      { href: '/dashboard/eventos/equipo', label: 'Equipo de eventos', icon: MinisterioSubIcon, permission: 'eventos:team' },
     ],
   },
   {
@@ -258,7 +259,7 @@ export function Sidebar() {
   const visibleNav = NAV
     .map((item) => {
       if (item.children) {
-        const visibleChildren = item.children.filter((c) => !c.permission || isAdmin || can(c.permission) || (c.permission === 'eventos:access' && (can('eventos:manageAll') || can('eventos:manageCampus') || can('eventos:organize'))) || (c.permission === 'eventos:door' && (can('eventos:manageAll') || can('eventos:manageCampus') || can('eventos:organize') || can('eventos:checkin'))) || (c.href === `${STATS_ROOT}/operacion` && (can('encuentros:create') || can('encuentros:review'))));
+        const visibleChildren = item.children.filter((c) => !c.permission || isAdmin || can(c.permission) || (c.permission === 'eventos:access' && (can('eventos:manageAll') || can('eventos:manageCampus') || can('eventos:organize'))) || (c.permission === 'eventos:team' && (can('roles:manage') || can('eventos:manageAll') || can('eventos:manageCampus'))) || (c.permission === 'eventos:door' && (can('eventos:manageAll') || can('eventos:manageCampus') || can('eventos:organize') || can('eventos:checkin'))) || (c.href === `${STATS_ROOT}/operacion` && (can('encuentros:create') || can('encuentros:review'))));
         if (visibleChildren.length === 0) return null;
         return { ...item, children: visibleChildren };
       }

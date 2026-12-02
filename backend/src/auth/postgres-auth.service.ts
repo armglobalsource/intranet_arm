@@ -11,6 +11,7 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { CompleteProfileDto } from './dto/complete-profile.dto';
 import { UpdateUserDto } from '../users/dto/create-user.dto';
+import { withGrants } from '../common/permissions';
 
 @Injectable()
 export class PostgresAuthService {
@@ -21,6 +22,11 @@ export class PostgresAuthService {
     if(!['active','pending'].includes(user.status)) throw new UnauthorizedException('Cuenta suspendida o inactiva');
   }
   private hash(token:string) { return createHash('sha256').update(token).digest('hex'); }
+  /** Accesos dados por persona (Equipo de eventos): se suman a los del rol. Va en su propia conexión: si la tabla aún no existe no aborta la transacción del login. */
+  async grantsFor(userId:number):Promise<string[]> {
+    try {return (await this.db.query('SELECT permission FROM arm_app.user_permission_grants WHERE user_id=$1',[userId])).rows.map((r:any)=>String(r.permission));}
+    catch(error) {if((error as any)?.code==='42P01') return []; throw error;}
+  }
   async getRole(id:number,db:SqlConnection=this.db) {
     return apiRows(await db.query('SELECT id,name,permissions,"isActive" FROM arm_app.roles WHERE id=$1',[id]))[0]??null;
   }
@@ -28,7 +34,7 @@ export class PostgresAuthService {
     const user=await this.users.rawById(userId,db);
     this.active(user);
     const role=await this.getRole(user.roleId??0,db);
-    const permissions=role?.isActive===false?[]:role?.permissions??[];
+    const permissions=withGrants(role?.isActive===false?[]:role?.permissions??[],await this.grantsFor(user.id));
     const accessTtl=this.config.get<number>('JWT_ACCESS_TTL',900);
     const refreshTtl=this.config.get<number>('JWT_REFRESH_TTL',28800);
     const payload={sub:user.id,authVersion:user.authVersion??0,email:user.email,role:role?.isActive===false?'user':role?.name??'user',roleId:role?.id??0,permissions,jti:randomUUID(),campusId:user.campusId??null};
@@ -96,7 +102,7 @@ export class PostgresAuthService {
   async getMe(id:number) {
     const user=await this.users.findOne(id);
     const role=await this.getRole(user.roleId??0);
-    return {...user,permissions:role?.isActive===false?[]:role?.permissions??[]};
+    return {...user,permissions:withGrants(role?.isActive===false?[]:role?.permissions??[],await this.grantsFor(id))};
   }
   async checkEmail(email:string) {
     const user=await this.users.findByEmail(email);

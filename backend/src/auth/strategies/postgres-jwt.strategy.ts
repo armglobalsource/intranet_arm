@@ -18,12 +18,13 @@ export class PostgresJwtStrategy extends PassportStrategy(Strategy) {
     }
     if(!['active','pending'].includes(me.status)) throw new UnauthorizedException('Cuenta no activa');
     if((payload.authVersion??0)!==(me.authVersion??0)) throw new UnauthorizedException('La contraseña cambió. Inicia sesión nuevamente.');
+    // Permisos vigentes: los del rol más los accesos dados por persona (getMe ya los suma).
     let role=await this.auth.getRole(me.roleId??0);
     if(payload.impersonating) {
       if(me.status!=='active'||(me.role?.name!=='admin'&&!me.permissions.includes('*'))) throw new UnauthorizedException('Simulación revocada');
       role=await this.auth.getRole(payload.roleId);
       if(!role||role.isActive===false||role.name==='admin'||(role.permissions??[]).includes('*')) throw new UnauthorizedException('Simulación inválida');
     }
-    return {...payload,email:me.email,status:me.status,campusId:me.campusId??null,role:role?.isActive===false?'user':role?.name??'user',roleId:role?.id??0,permissions:role?.isActive===false?[]:role?.permissions??[]};
+    return {...payload,email:me.email,status:me.status,campusId:me.campusId??null,role:role?.isActive===false?'user':role?.name??'user',roleId:role?.id??0,permissions:payload.impersonating?(role?.permissions??[]):(me.permissions??[])};
   }
 }
