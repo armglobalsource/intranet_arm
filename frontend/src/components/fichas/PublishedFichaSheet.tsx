@@ -1,4 +1,5 @@
 import React from 'react';
+import { fichaBlockOrder, isVioRow } from '@/lib/ficha-presentation';
 import type { Ficha, Row, SectionName } from '@/types/ficha';
 import type { Paleta } from '@/hooks/usePaletas';
 import { hasContent, momentTree } from '@/lib/ficha-timing';
@@ -25,11 +26,13 @@ export function PublishedFichaSheet({ ficha, colId, hidden, order, paletas }: {
   const grid = (title: string, data: Row[]) => data.length ? <table className="sheet-pairs"><caption>{title}</caption><colgroup>{[20,30,20,30].map((width,i) => <col key={i} style={{width: `${width}%`}} />)}</colgroup><tbody>{pairs(data).map((pair, i) => <tr key={i}>{pair.map(r => <React.Fragment key={r.id}><th>{r.label}</th><td>{value(r,colId)}</td></React.Fragment>)}{pair.length === 1 && <><td colSpan={2}></td></>}</tr>)}</tbody></table> : null;
   const production = assigned('produccion');
   const positions = assigned('escena').filter(r => /posici[oó]n|izquierda|centro|derecha/i.test(r.label));
-  const band = assigned('escena').filter(r => !positions.includes(r));
+  const vio = assigned('escena').filter(isVioRow);
+  const band = assigned('escena').filter(r => !isVioRow(r) && !positions.includes(r));
   const songs = rows('setList').filter(r => value(r,colId)).map(r => song(r,colId));
   const outfit = rows('outfit').map(r => value(r,colId)).filter(Boolean).map(id => ({id, palette: paletas.find(p => p.id === id)}));
   const moments = momentTree(rows('horarios'), colId, true).flatMap(n => [n, ...n.children]).filter(m => hasContent(m.value));
   const slots: Record<string, React.ReactNode> = {
+    vio: table('VIO · Participación especial', vio),
     pastoral: table('Encuentro · Plataforma', assigned('pastoral')),
     responsables: table('Responsables', production.filter(responsibilities)),
     streaming: grid('Equipo streaming', assigned('streaming')),
@@ -50,9 +53,7 @@ export function PublishedFichaSheet({ ficha, colId, hidden, order, paletas }: {
       {moments.map(m => <tr key={m.row.id}><td className="sheet-time">{m.value.inicio || '—'}</td><td className="sheet-time">{m.value.fin || '—'}</td><th scope="row">{m.label}</th><td>{[m.value.responsable, m.value.nota].filter(Boolean).join(' · ')}</td></tr>)}
     </tbody></table> : null,
   };
-  const defaults = ['pastoral','responsables','streaming','produccion','media','anuncios','worship','horarios','voluntarios'];
-  const saved = (order ?? []).filter((id, i, all) => defaults.includes(id) && all.indexOf(id) === i);
   return <div className="published-sheet" aria-label="Ficha técnica en formato de hoja">
-    {[...saved, ...defaults.filter(id => !saved.includes(id))].map(id => slots[id] ? <section key={id} data-block-id={id}>{slots[id]}</section> : null)}
+    {fichaBlockOrder(order).map(id => slots[id] ? <section key={id} data-block-id={id}>{slots[id]}</section> : null)}
   </div>;
 }

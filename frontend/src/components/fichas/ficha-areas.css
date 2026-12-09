@@ -1,4 +1,9 @@
 /* The editor and publication share the same area identity. */
+.ficha-transmission { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid #e2e8f0; font-size: 12px; color: #526078; }
+.ficha-live-badge { display: inline-block; border: 1px solid #fecaca; border-radius: 6px; padding: 5px 9px; color: #991b1b; background: #fff1f2; font-weight: 700; overflow-wrap: anywhere; }
+.ficha-transmission button { min-height: 44px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 12px; background: #f8fafc; color: #334155; font-weight: 600; }
+.ficha-transmission button:focus-visible { outline: 2px solid #334155; outline-offset: 2px; }
+@media print { .ficha-transmission { padding: 3px 14px; font-size: 9px; } .ficha-live-badge { padding: 2px 6px; } }
 :is(.published-sheet, .ficha-pdf-order) > [data-block-id] { --area-bg: #edf0f2; --area-ink: #303944; --area-edge: #cbd1d7; }
 :is(.published-sheet, .ficha-pdf-order) > [data-block-id="pastoral"] { --area-bg: #f0ebf7; --area-ink: #594278; --area-edge: #d1c2e3; }
 :is(.published-sheet, .ficha-pdf-order) > [data-block-id="responsables"] { --area-bg: #e9eef4; --area-ink: #354d68; --area-edge: #bfccdb; }
@@ -7,4 +12,5 @@
 :is(.published-sheet, .ficha-pdf-order) > [data-block-id="media"] { --area-bg: #f6ede6; --area-ink: #4c4947; --area-edge: #d0cac4; }
 :is(.published-sheet, .ficha-pdf-order) > [data-block-id="anuncios"] { --area-bg: #f8ece7; --area-ink: #7e4c3a; --area-edge: #e5c6b9; }
 :is(.published-sheet, .ficha-pdf-order) > [data-block-id="worship"] { --area-bg: #f5ebe3; --area-ink: #4a4846; --area-edge: #ccc5bf; }
+:is(.published-sheet, .ficha-pdf-order) > [data-block-id="vio"] { --area-bg: #edf1f5; --area-ink: #334155; --area-edge: #cbd5e1; }
 :is(.published-sheet, .ficha-pdf-order) > [data-block-id="voluntarios"] { --area-bg: #f5eee3; --area-ink: #755b31; --area-edge: #dfcfae; }

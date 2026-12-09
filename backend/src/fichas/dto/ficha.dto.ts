@@ -10,7 +10,7 @@ const SECTION_NAMES = [
   'setList', 'horarios', 'anuncios', 'voluntarios', 'outfit',
 ] as const;
 const LAYOUT_SLOTS = ['pastoral', 'produccion', 'media', 'streaming', 'horarios', 'worship', 'voluntarios', 'anuncios'] as const;
-const PDF_SLOTS = ['pastoral', 'responsables', 'produccion', 'media', 'streaming', 'horarios', 'worship', 'voluntarios', 'anuncios'] as const;
+const PDF_SLOTS = ['pastoral', 'responsables', 'produccion', 'media', 'streaming', 'horarios', 'vio', 'worship', 'voluntarios', 'anuncios'] as const;
 
 export class EncuentroDto {
   @IsString() @IsNotEmpty() @MaxLength(40) id: string;

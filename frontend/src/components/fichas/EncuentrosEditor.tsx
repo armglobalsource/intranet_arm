@@ -80,7 +80,7 @@ export function EncuentrosEditor({ encuentros, type, onSave, onClose }: Props) {
           <button type="button" onClick={onClose} aria-label="Cerrar" className="text-[#69768B] hover:text-[#243047]">✕</button>
         </div>
         <p className="mb-4 text-xs text-[#526078]">
-          Agrega, quita o cambia la hora de los encuentros. Al guardar se ordenan por hora. Hasta {max} encuentros.
+          Marca «En vivo» únicamente en el encuentro que se transmite desde este campus. Puede cambiar cada semana. Al guardar se ordenan por hora. Hasta {max} encuentros.
         </p>
 
         <div className="space-y-2">
@@ -99,7 +99,7 @@ export function EncuentrosEditor({ encuentros, type, onSave, onClose }: Props) {
                   className="w-28 rounded-lg border border-[#CCD4E1] px-2 py-1.5 text-sm"
                 />
                 <label className="flex items-center gap-1 text-xs text-[#526078]">
-                  <input type="checkbox" checked={e.isLive} onChange={(ev) => update(e.id, { isLive: ev.target.checked })} />
+                  <input type="checkbox" checked={!!e.isLive} onChange={(ev) => update(e.id, { isLive: ev.target.checked })} />
                   En vivo
                 </label>
                 <button

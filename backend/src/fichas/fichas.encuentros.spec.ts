@@ -18,6 +18,16 @@ function ficha() {
 }
 
 describe('ficha encuentros', () => {
+  it('guarda y registra cambios de transmisión sin alterar asignaciones', () => {
+    const f = ficha();
+    const original = JSON.stringify(f.sections);
+    const live = [enc('e1', '09:00'), { ...enc('e2', '11:00'), isLive: true }];
+    expect(applyEncuentros(f, live).change?.changed[0].after).toContain('En vivo');
+    expect(f.encuentros[1].isLive).toBe(true);
+    expect(JSON.stringify(f.sections)).toBe(original);
+    expect(applyEncuentros(f, [enc('e1', '09:00'), enc('e2', '11:00')]).change?.changed[0].before).toContain('En vivo');
+    expect(f.encuentros[1].isLive).toBe(false);
+  });
   it('adds an encuentro copying the values of another one', () => {
     const f = ficha();
     const { change, touched } = applyEncuentros(f, [enc('e1', '09:00'), enc('e2', '11:00'), { ...enc('e3', '13:00'), copyFrom: 'e2' }]);

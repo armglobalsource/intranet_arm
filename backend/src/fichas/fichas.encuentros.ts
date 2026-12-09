@@ -25,7 +25,7 @@ export interface EncuentrosChange {
   changed: { before: string; after: string }[];
 }
 
-const describe = (e: { label?: string; time?: string }) => [e.label, e.time].filter(Boolean).join(' · ');
+const describe = (e: { label?: string; time?: string; isLive?: boolean }) => [e.label, e.time, e.isLive ? 'En vivo' : ''].filter(Boolean).join(' · ');
 
 /**
  * Aplica la nueva lista de encuentros sobre la ficha `f` (la modifica) y

@@ -310,7 +310,7 @@ test('estructura de referencia: secciones siguen el orden del PDF y conserva las
   ficha.hiddenSections = [];
   await page.goto(url);
   await expect(page.locator('.ficha-pdf-order')).toBeVisible();
-  await expect(page.locator('.ficha-pdf-order > [data-block-id]').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-block-id')))).resolves.toEqual(['pastoral', 'streaming', 'produccion', 'media', 'anuncios', 'worship', 'horarios', 'voluntarios']);
+  await expect(page.locator('.ficha-pdf-order > [data-block-id]').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-block-id')))).resolves.toEqual(['pastoral', 'streaming', 'produccion', 'media', 'anuncios', 'vio', 'worship', 'horarios', 'voluntarios']);
   await expect(page.getByRole('button', { name: 'Asignar personas: Bienvenida' })).toBeVisible();
   await expect(page.locator('.ficha-worship-columns')).toHaveCSS('display', 'grid');
 });
@@ -671,4 +671,38 @@ test('oración: guarda referencia de montaje, conserva el set list y permite ver
   await expect(page.getByRole('button',{name:'+ Agregar imagen de montaje'})).toHaveCount(0);
   await page.emulateMedia({media:'print'});
   await expect(page.locator('.prayer-assembly')).toBeVisible();
+});
+
+
+test('transmisión por encuentro y VIO separado conservan asignaciones en editor y publicación', async ({ page }) => {
+  const { ficha, writes } = await fixture(page);
+  ficha.type = 'multi';
+  ficha.campusName = 'Puente Alto';
+  ficha.encuentros = [
+    { id: 'e1', label: 'Encuentro 09:00', time: '09:00', color: '#334155', isLive: false },
+    { id: 'e2', label: 'Encuentro 11:00', time: '11:00', color: '#334155', isLive: false },
+  ] as any;
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto(url);
+  await page.getByRole('button', { name: 'Definir transmisión' }).click();
+  await page.getByRole('dialog').getByLabel('En vivo', { exact: true }).nth(1).check();
+  await page.getByRole('button', { name: 'Guardar encuentros' }).click();
+  await expect.poll(() => writes.some(w => w.body.encuentros?.[1]?.isLive)).toBe(true);
+  await expect(page.getByLabel('Transmisión del encuentro')).toContainText('Sin transmisión');
+  await page.getByRole('button', { name: 'Encuentro 11:00', exact: true }).click();
+  await expect(page.getByLabel('Transmisión del encuentro')).toContainText('EN VIVO · Puente Alto · 11:00');
+  await expect(page.locator('[data-ficha-slot="vio"]').getByRole('button', { name: 'Asignar personas: VIO', exact: true })).toBeVisible();
+  await expect(page.locator('[data-ficha-slot="worship"]').getByRole('button', { name: 'Asignar personas: VIO', exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/ficha-live-mobile.png' });
+  await page.locator('[data-ficha-slot="vio"]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/ficha-vio-mobile.png' });
+  await page.goto('/ficha/ui-fixture');
+  await page.getByRole('button', { name: 'Encuentro 11:00', exact: true }).click();
+  await expect(page.getByLabel('Transmisión del encuentro')).toContainText('EN VIVO');
+  await expect(page.locator('.published-sheet [data-block-id="vio"]')).toContainText('María González');
+  await expect(page.locator('.published-sheet [data-block-id="worship"]')).not.toContainText('VIO');
+  await page.screenshot({ path: 'test-results/ficha-vio-public.png', fullPage: true });
+  await page.getByRole('button', { name: 'Encuentro 09:00', exact: true }).click();
+  await expect(page.getByLabel('Transmisión del encuentro')).not.toContainText('EN VIVO');
 });

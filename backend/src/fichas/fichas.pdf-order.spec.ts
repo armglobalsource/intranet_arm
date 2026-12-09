@@ -8,6 +8,7 @@ describe('orden de secciones de la ficha', () => {
   it('acepta un orden opcional con las secciones de la vista PDF', () => {
     expect(validateSync(layout())).toHaveLength(0);
     expect(validateSync(layout(['pastoral', 'responsables', 'streaming', 'produccion']))).toHaveLength(0);
+    expect(validateSync(layout(['vio', 'worship', 'pastoral']))).toHaveLength(0);
   });
   it('rechaza secciones desconocidas o duplicadas', () => {
     expect(validateSync(layout(['pastoral', 'pastoral']))).not.toHaveLength(0);

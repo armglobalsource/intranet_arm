@@ -1,5 +1,6 @@
 'use client';
 
+import { fichaBlockOrder, isVioRow } from '@/lib/ficha-presentation';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import './ficha-responsive.css';
 import '@/components/fichas/ficha-areas.css';
@@ -2882,6 +2883,14 @@ export function FichaDocumentView({
             </div>
           </div>
 
+          <div className="ficha-transmission" aria-label="Transmisión del encuentro">
+            {selectedEncuentro ? <span className={selectedEncuentro.isLive ? 'ficha-live-badge' : 'ficha-live-off'}>
+              {selectedEncuentro.isLive ? '● EN VIVO' : 'Sin transmisión en vivo'}
+              {selectedEncuentro.isLive && (' · ' + campusName + ' · ' + selectedEncuentro.time)}
+            </span> : <span>{encuentros?.some(e => e.isLive) ? 'En vivo · ' + campusName + ' · ' + encuentros.filter(e => e.isLive).map(e => e.time).join(' / ') : 'Sin transmisión en vivo'}</span>}
+            {metaEditable && onUpdateEncuentros && <button type="button" className="ficha-no-print" onClick={() => setEncuentrosOpen(true)}>Definir transmisión</button>}
+          </div>
+
           {/* Fila 2: campus + título en su propia fila, botones debajo */}
           <div style={{
             display: 'flex', flexDirection: 'column',
@@ -3270,7 +3279,7 @@ export function FichaDocumentView({
                   return (!hidden('escena') || !hidden('setList') || !hidden('outfit')) ? (
                     <WorshipSetListCard
                       key="worship"
-                      escenaRows={sec('escena')} setListRows={sec('setList')} outfitRows={sec('outfit')}
+                      escenaRows={sec('escena').filter(r => !isVioRow(r))} setListRows={sec('setList')} outfitRows={sec('outfit')}
                       escena={editProps('escena')} setList={editProps('setList')} outfit={editProps('outfit')}
                       hideEscena={hidden('escena')} hideSetList={hidden('setList')} hideOutfit={hidden('outfit')}
                       paletas={paletas} paletasLoading={paletasLoading}
@@ -3300,8 +3309,9 @@ export function FichaDocumentView({
 
             const remove = (name: SectionName | SectionName[], label: string) => editable && onToggleSection ? <button type="button" className="ficha-no-print ficha-section-remove" aria-label={`Quitar sección ${label}`} title="Quitar de esta ficha; se conservará su información" onClick={() => onToggleSection(name)}>Quitar sección</button> : null;
 
-            const pdfDefaults = ['pastoral', 'responsables', 'streaming', 'produccion', 'media', 'anuncios', 'worship', 'horarios', 'voluntarios'];
+            const vioCard = !hidden('escena') && sec('escena').some(isVioRow) ? <div data-ficha-slot="vio"><RoleCard title="VIO · Participación especial" rows={sec('escena').filter(isVioRow)} {...editProps('escena')} onAddRow={undefined} onComplete={undefined} /></div> : null;
             const pdfSlots: Record<string, React.ReactNode> = {
+              vio: vioCard,
               pastoral: !hidden('pastoral') ? (<div className="ficha-section-wrap" data-ficha-slot="pastoral">{remove('pastoral', 'Equipo Pastoral')}<RoleCard title="Encuentro · Plataforma" rows={sec('pastoral')} {...editProps('pastoral')} /></div>) : null,
               responsables: !hidden('produccion') && responsibilities.length > 0 ? (<div data-ficha-slot="responsables"><RoleCard title="Responsables" rows={responsibilities} {...editProps('produccion')} onAddRow={undefined} onComplete={undefined} /></div>) : null,
               streaming: !hidden('streaming') ? (<div className="ficha-section-wrap" data-ficha-slot="streaming">{remove('streaming', 'Streaming')}{renderSlot('streaming')}</div>) : null,
@@ -3313,8 +3323,7 @@ export function FichaDocumentView({
               voluntarios: !hidden('voluntarios') ? (<div className="ficha-section-wrap" data-ficha-slot="voluntarios">{remove('voluntarios', 'Voluntarios de Servicio')}{renderSlot('voluntarios')}</div>) : null,
             };
             // Reinsert any newly introduced sections, without discarding hidden ones.
-            const savedOrder = (resolvedLayout.pdfOrder ?? []).filter((id, i, all) => pdfDefaults.includes(id) && all.indexOf(id) === i);
-            const pdfOrder = [...savedOrder, ...pdfDefaults.filter(id => !savedOrder.includes(id))];
+            const pdfOrder = fichaBlockOrder(resolvedLayout.pdfOrder);
             const visiblePdf = pdfOrder.filter(id => !!pdfSlots[id]);
             const movePdf = (from: string, to: string) => {
               const next = [...pdfOrder];
@@ -3326,11 +3335,11 @@ export function FichaDocumentView({
             return customLayout ? (
               <SortableFichaLayout layout={resolvedLayout} visible={{ left: visibleLeft, right: visibleRight }}
                 onChange={editable ? onUpdateLayout : undefined}
-                renderSlot={(slot) => <div data-ficha-slot={slot} style={{ scrollMarginTop: 72 }}>{renderSlot(slot as LayoutSlot)}</div>}
+                renderSlot={(slot) => <div data-ficha-slot={slot} style={{ scrollMarginTop: 72 }}>{slot === 'worship' && vioCard}{renderSlot(slot as LayoutSlot)}</div>}
                 label={(slot) => slotLabel(slot as LayoutSlot)} />
             ) : (
               <SortablePdfSections items={visiblePdf} onReorder={editable ? onUpdateLayout ? movePdf : undefined : undefined}
-                renderSlot={slot => pdfSlots[slot]} label={slot => ({ pastoral: 'Encuentro · Plataforma', responsables: 'Responsables', produccion: 'Equipo técnico', worship: 'Worship y Set List', anuncios: 'Info Encuentro' } as Record<string,string>)[slot] ?? slotLabel(slot as LayoutSlot)} />
+                renderSlot={slot => pdfSlots[slot]} label={slot => ({ vio: 'VIO · Participación especial', pastoral: 'Encuentro · Plataforma', responsables: 'Responsables', produccion: 'Equipo técnico', worship: 'Worship y Set List', anuncios: 'Info Encuentro' } as Record<string,string>)[slot] ?? slotLabel(slot as LayoutSlot)} />
             );
           })()}
         </div>
