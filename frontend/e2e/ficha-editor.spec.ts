@@ -432,8 +432,9 @@ for (const width of [393, 1366]) {
     await page.route('**/api/v1/paletas', route => route.fulfill({json: [{id: 'tierra', name: 'Tierra / Coral', colors: [{name: 'Coral', hex: '#E85D2A'}]}]}));
     await page.setViewportSize({width, height: 852});
     await page.goto(url);
+    // Worship usa el color de la paleta de armglobal.org (#f5ebe3), igual en el editor y en la publicación.
     const title = page.locator('.ficha-pdf-order > [data-block-id="worship"] .ficha-card > div').first();
-    await expect(title).toHaveCSS('background-color', 'rgb(230, 242, 233)');
+    await expect(title).toHaveCSS('background-color', 'rgb(245, 235, 227)');
     await expect(page.locator('.ficha-position-circle')).toHaveCount(3);
     await expect(page.getByLabel('Paleta de outfit: Tierra / Coral')).toBeVisible();
     await page.getByRole('button', {name: 'Asignar personas: Bienvenida', exact: true}).click();
@@ -441,7 +442,7 @@ for (const width of [393, 1366]) {
     await page.getByRole('button', {name: 'Aplicar asignación'}).click();
     await page.getByRole('button', {name: 'Vista previa de publicación'}).click();
     await expect(page.locator('.published-sheet')).toContainText('Ana Pérez');
-    await expect(page.locator('.published-sheet [data-block-id="worship"] caption')).toHaveCSS('background-color', 'rgb(230, 242, 233)');
+    await expect(page.locator('.published-sheet [data-block-id="worship"] caption')).toHaveCSS('background-color', 'rgb(245, 235, 227)');
     await expect(page.getByLabel('Paleta de outfit: Tierra / Coral')).toBeVisible();
     await expect(page.getByRole('button', {name: 'Mover fila', exact: true})).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -562,7 +563,8 @@ test('vista documento interna conserva el orden y permite volver a editar', asyn
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto('/dashboard/fichas-tecnicas/ui-fixture/view');
   await expect(page.locator('.ficha-paper-content')).toBeVisible();
-  await expect(page.locator('.published-sheet > [data-block-id]').first()).toHaveAttribute('data-block-id', 'worship');
+  // Se respeta el orden guardado; VIO va siempre justo antes de Worship.
+  await expect(page.locator('.published-sheet > [data-block-id]').evaluateAll(nodes => nodes.slice(0, 4).map(n => n.getAttribute('data-block-id')))).resolves.toEqual(['vio', 'worship', 'pastoral', 'produccion']);
   await expect(page.getByRole('button', { name: 'Imprimir / PDF', exact: true })).toHaveCount(1);
   await page.getByRole('button', { name: 'Editar ficha', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/fichas-tecnicas\/ui-fixture$/);
