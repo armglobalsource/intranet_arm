@@ -23,6 +23,8 @@ const nextConfig = {
     return [
       { source: '/login',    destination: '/auth/login',    permanent: true },
       { source: '/register', destination: '/auth/register', permanent: true },
+      // La agenda pública de fichas pasó a /fichastecnicas; los enlaces y QR antiguos siguen funcionando.
+      { source: '/agenda', destination: '/fichastecnicas', permanent: true },
     ];
   },
   images: {

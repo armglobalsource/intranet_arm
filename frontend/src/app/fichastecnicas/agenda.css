@@ -3,6 +3,8 @@
 .agenda-brand a { font-size: 12px; font-weight: 600; color: #526071; text-decoration: none; }
 .agenda-controls { padding: 14px; border: 1px solid #dce1e7; border-radius: 16px; background: #fff; }
 .agenda-card { min-width: 0; box-shadow: 0 2px 5px #26314005; }
+.agenda-view-btn { transition: background .15s; box-shadow: 0 2px 6px #1d4ed833; }
+@media (hover: hover) { .public-agenda .agenda-card:hover .agenda-view-btn { background: #1e40af !important; } }
 .agenda-card-today { box-shadow: inset 0 3px 0 #3f536b; }
 @media (hover: hover) { .public-agenda .agenda-card:hover { border-color: #8c9bad !important; box-shadow: 0 6px 20px #2631400c; } }
 .public-agenda :is(a, button, select):focus-visible { outline: 2px solid #3f536b; outline-offset: 3px; }

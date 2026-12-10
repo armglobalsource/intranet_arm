@@ -23,6 +23,8 @@ const D = {
   textMuted:    '#687587',
   accent:       '#3f536b',
 };
+/** Color del botón «Ver ficha»: azul intenso, contraste 6,7:1 con el texto blanco. */
+const VIEW_BTN = '#1d4ed8';
 
 type Encuentro = {
   id: string;
@@ -164,12 +166,13 @@ function FichaCard({ ficha }: { ficha: FichaLite }) {
         </div>
       )}
 
-      <div style={{
-        marginTop: 'auto', paddingTop: 12, borderTop: `1px solid ${D.divider}`, fontSize: 13, color: D.accent, fontWeight: 600,
-        display: 'flex', alignItems: 'center', gap: 4,
+      {/* Botón de color propio: es la acción principal de la tarjeta y se distingue del resto. */}
+      <div className="agenda-view-btn" style={{
+        marginTop: 'auto', padding: '11px 16px', borderRadius: 12, background: VIEW_BTN, color: '#fff',
+        fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
       }}>
         Ver ficha
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="9 18 15 12 9 6" />
         </svg>
       </div>
@@ -296,7 +299,7 @@ export function AgendaClient() {
             fontSize: 11, color: D.textMuted, textTransform: 'uppercase',
             letterSpacing: '0.14em', fontWeight: 600,
           }}>
-            Agenda semanal
+            Fichas técnicas de la semana
           </div>
           <h1 style={{
             fontSize: 26, fontWeight: 700, color: D.textPrimary,
@@ -326,7 +329,7 @@ export function AgendaClient() {
 
       <main style={{ maxWidth: 960, margin: '0 auto', padding: '16px 20px 60px' }}>
         {loading && (
-          <div role="status" aria-label="Cargando agenda" style={{ padding: 60, display: 'flex', justifyContent: 'center' }}>
+          <div role="status" aria-label="Cargando fichas" style={{ padding: 60, display: 'flex', justifyContent: 'center' }}>
             <svg style={{ animation: 'agenda-spin 1s linear infinite', color: D.textMuted }}
               width="24" height="24" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" strokeWidth="2">
@@ -342,7 +345,7 @@ export function AgendaClient() {
             border: '0.5px solid rgba(239,68,68,0.25)',
             color: '#9b2c2c', fontSize: 13,
           }}>
-            No pudimos cargar la agenda. Intenta de nuevo en unos segundos.
+            No pudimos cargar las fichas. Intenta de nuevo en unos segundos.
             <button type="button" style={{...navBtn, display: 'block', marginTop: 12}} onClick={() => setRetry(r => r + 1)}>Reintentar</button>
           </div>
         )}
@@ -377,7 +380,7 @@ export function AgendaClient() {
         padding: '20px', borderTop: `0.5px solid ${D.divider}`,
         fontSize: 11, color: D.textMuted, textAlign: 'center',
       }}>
-        ARM Global · Agenda pública
+        ARM Global · Fichas técnicas
       </footer>
     </div>
   );

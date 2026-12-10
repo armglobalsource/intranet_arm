@@ -18,10 +18,14 @@ for (const width of [320, 393, 834, 1366]) {
       calls.push(url.pathname);
       return route.fulfill({json: url.searchParams.get('start') === '2026-10-26' ? fichas : []});
     });
-    await page.goto('/agenda');
+    await page.goto('/fichastecnicas');
     await expect(page.locator('.agenda-card')).toHaveCount(3);
     await expect(page.locator('.public-agenda')).toHaveCSS('background-color', 'rgb(245, 246, 248)');
     await expect(page.locator('.agenda-card').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    // «Ver ficha» es un botón azul que se distingue del resto de la tarjeta.
+    await expect(page.locator('.agenda-view-btn').first()).toHaveText('Ver ficha');
+    await expect(page.locator('.agenda-view-btn').first()).toHaveCSS('background-color', 'rgb(29, 78, 216)');
+    await expect(page.getByText('Fichas técnicas de la semana')).toBeVisible();
     await page.getByRole('combobox', {name: 'Campus'}).selectOption('Santiago');
     await expect(page.locator('.agenda-card')).toHaveCount(2);
     await expect(page.getByRole('link').filter({has: page.getByRole('heading', {name: 'Miércoles Oración', exact: true})})).toHaveAttribute('href', '/ficha/oracion');
@@ -42,9 +46,16 @@ test('agenda pública: permite reintentar una carga fallida', async ({page}) => 
   let failing = true;
   await page.route('**/api/v1/fichas/public/week**', route => failing
     ? route.fulfill({status: 503, json: {}}) : route.fulfill({json: []}));
-  await page.goto('/agenda');
-  await expect(page.getByRole('alert').filter({hasText: 'No pudimos cargar la agenda'})).toBeVisible();
+  await page.goto('/fichastecnicas');
+  await expect(page.getByRole('alert').filter({hasText: 'No pudimos cargar las fichas'})).toBeVisible();
   failing = false;
   await page.getByRole('button', {name: 'Reintentar'}).click();
   await expect(page.getByText('No hay fichas publicadas para esta semana')).toBeVisible();
+});
+
+test('la ruta antigua /agenda lleva a /fichastecnicas', async ({page}) => {
+  await page.route('**/api/v1/fichas/public/week**', (route) => route.fulfill({json: []}));
+  await page.goto('/agenda');
+  await expect(page).toHaveURL(/\/fichastecnicas$/);
+  await expect(page.getByText('Fichas técnicas de la semana')).toBeVisible();
 });

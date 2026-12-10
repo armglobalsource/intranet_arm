@@ -61,8 +61,8 @@ export function PublicFichaClient({ fichaId }: { fichaId: string }) {
     return <main className="public-ficha-page">
       <div className="public-ficha-message" role="alert">
         <h1>{isNotPublished ? 'Esta ficha aún no está publicada' : isNotFound ? 'Ficha no disponible' : 'No pudimos cargar la ficha'}</h1>
-        <p>{isNotPublished ? 'Pídele al equipo de producción que la publique para poder verla.' : isNotFound ? 'Revisa la agenda para encontrar las fichas disponibles de esta semana.' : 'Intenta recargar la página en unos segundos.'}</p>
-        <a href="/agenda">Ir a la agenda</a>
+        <p>{isNotPublished ? 'Pídele al equipo de producción que la publique para poder verla.' : isNotFound ? 'Revisa las fichas técnicas de la semana para encontrar las fichas disponibles de esta semana.' : 'Intenta recargar la página en unos segundos.'}</p>
+        <a href="/fichastecnicas">Ver las fichas de la semana</a>
       </div>
     </main>;
   }
@@ -70,7 +70,7 @@ export function PublicFichaClient({ fichaId }: { fichaId: string }) {
   return <main className="public-ficha-page">
     <header className="public-ficha-header">
       <img src="/logo.png" alt="ARM Global" />
-      <a href="/agenda">← Agenda de encuentros</a>
+      <a href="/fichastecnicas">← Fichas técnicas de la semana</a>
     </header>
     <FichaDocumentView
       ficha={ficha}
