@@ -3,6 +3,8 @@ import { randomUUID } from 'crypto';
 import { DatabaseService } from './database.service';
 type Table='encuentros'|'siembra'|'kiloamor'|'anuncios'|'events';
 const tables=new Set<Table>(['encuentros','siembra','kiloamor','anuncios','events']);
+/** CSV de la primera importación de Asana (25-10-2026): el único lote que define el inicio del control de reportes. */
+export const INITIAL_ASANA_IMPORT_SHA256='42b8eb8bfc4dbdec7ab5a483f35d286c8734d1f58e024d4041a8749771721205';
 @Injectable()
 export class ArmRecordStore {
  constructor(private db:DatabaseService){}
@@ -17,9 +19,12 @@ export class ArmRecordStore {
   const result=await this.db.query(`SELECT campus_id,max(left(record_date,10)) AS last FROM ${this.table(table)} WHERE campus_id IS NOT NULL AND data->>'tipo' IS DISTINCT FROM 'evento' AND data->>'fechaPrecision' IS DISTINCT FROM 'mes' AND left(record_date,10)<=$1 GROUP BY campus_id`,[upTo]);
   return new Map<string,string>(result.rows.map((r:any)=>[String(r.campus_id),r.last]));
  }
- /** Corte histórico fijo; si no hubo importación, conserva el primer registro diario. */
+ /**
+  * Corte fijo por campus: último encuentro diario de la primera importación de Asana. Los lotes posteriores
+  * no lo mueven; un campus ausente de ese lote usa la base global o su primer reporte manual, si es anterior.
+  */
  async encounterControlAnchors(upTo:string){
-  const result=await this.db.query(`WITH daily AS (SELECT campus_id,document_id,left(record_date,10) AS day FROM arm_app.encuentros WHERE campus_id IS NOT NULL AND data->>'tipo' IS DISTINCT FROM 'evento' AND data->>'fechaPrecision' IS DISTINCT FROM 'mes' AND left(record_date,10)<=$1), baseline AS (SELECT coalesce(max(day) FILTER (WHERE document_id LIKE 'asana:%'),min(day),$1) AS day FROM daily) SELECT campus_id::text AS key,coalesce(max(day) FILTER (WHERE document_id LIKE 'asana:%'),least(min(day),(SELECT day FROM baseline))) AS anchor FROM daily GROUP BY campus_id UNION ALL SELECT '__baseline',day FROM baseline`,[upTo]);
+  const result=await this.db.query(`WITH daily AS (SELECT campus_id,left(record_date,10) AS day,document_id LIKE 'asana:%' AS imported,coalesce(document_id LIKE 'asana:%' AND data#>>'{source,csvSha256}'=$2,false) AS initial_import FROM arm_app.encuentros WHERE campus_id IS NOT NULL AND data->>'tipo' IS DISTINCT FROM 'evento' AND data->>'fechaPrecision' IS DISTINCT FROM 'mes' AND left(record_date,10)<=$1), baseline AS (SELECT coalesce(max(day) FILTER (WHERE initial_import),min(day),$1) AS day FROM daily) SELECT campus_id::text AS key,coalesce(max(day) FILTER (WHERE initial_import),least(min(day) FILTER (WHERE NOT imported),(SELECT day FROM baseline))) AS anchor FROM daily GROUP BY campus_id UNION ALL SELECT '__baseline',day FROM baseline`,[upTo,INITIAL_ASANA_IMPORT_SHA256]);
   return new Map<string,string>(result.rows.map((r:any)=>[String(r.key),r.anchor]));
  }
  /** Solo datos operativos y campus autorizados; evita cargar cifras, contactos e histórico completo. */

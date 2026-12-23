@@ -13,8 +13,9 @@ La entrada operativa es **Estadísticas → Control de reportes** (`/dashboard/p
 
 ## Cálculo y límites
 
-- Por campus con horarios: comienza el lunes de la semana de su último encuentro diario importado de Asana. Incluye huecos de esa semana y todos los posteriores, sin el antiguo límite de 120 días. Un nuevo reporte manual no desplaza ese corte.
-- Sin importación propia: se toma el corte global de importación (o el primer reporte propio si es anterior). El sistema muestra el inicio utilizado; no afirma cobertura histórica anterior a ese inicio.
+- Por campus con horarios: comienza el lunes de la semana de su último encuentro diario en la **primera importación de Asana** (lote del 25/10/2026). Incluye huecos de esa semana y todos los posteriores, sin el antiguo límite de 120 días. Ni un reporte manual ni una importación posterior desplazan ese corte: los lotes nuevos cubren sus propios encuentros y lo que no traen sigue como faltante.
+- El lote se reconoce por el hash de su CSV (`source.csvSha256`, constante `INITIAL_ASANA_IMPORT_SHA256` en `arm-record-store.ts`), no por una fecha tope: los lotes posteriores también traen encuentros de octubre y una fecha adelantaría el inicio de Katy y Maracaibo.
+- Campus que no figura en ese primer lote: se toma el corte global del mismo lote, 24/10/2026 (o su primer reporte manual si es anterior). Los registros que traigan los lotes posteriores no mueven ese inicio, ni hacia adelante ni hacia atrás. El sistema muestra el inicio utilizado; no afirma cobertura histórica anterior a ese inicio.
 - Compara por campus, fecha y hora. Un duplicado no cubre otro horario. Tolera una diferencia de hasta 30 minutos solo cuando queda un único horario candidato; los reportes sin hora no cubren encuentros automáticamente.
 - Los eventos y los históricos de precisión mensual no cubren encuentros semanales.
 - Los encuentros aparecen dos horas después del inicio, usando el corte operativo de Chile. No se incluyen encuentros futuros. No se modelan por ahora calendarios históricos de cambios de horario, suspensiones ni zonas horarias independientes por campus.

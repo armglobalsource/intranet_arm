@@ -7,7 +7,7 @@ export function weekStart(date: string) {
   return d.toISOString().slice(0, 10);
 }
 
-/** El corte importado permanece fijo al registrar semanas posteriores: no desaparecen huecos. */
+/** El corte de la primera importación permanece fijo al registrar o importar semanas posteriores: no desaparecen huecos. */
 export function controlStart(campusId: number, anchors: Map<string, string>, fallback: string) {
   return weekStart(anchors.get(String(campusId)) ?? fallback);
 }
