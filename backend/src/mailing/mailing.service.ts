@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { CampaignMail, ResendMailerService } from '../auth/resend-mailer.service';
 import { DatabaseService } from '../common/database/database.service';
-import { CrearCampanaDto, PersonasDto, PruebaDto } from './mailing.dto';
+import { CrearCampanaDto, Personas, PruebaDto } from './mailing.dto';
 import { armarCorreo, Audiencia, audienciaSql, avisoAutorizado, bajaValida, claveGrupo, clicValido, datoPendiente, Destinatario, errorHtml, esRobot, leerAviso, POR_TANDA, SIN_PAIS, urlAvisos } from './mailing.rules';
 
 const SIN_BAJA = `NOT EXISTS (SELECT 1 FROM arm_app.mailing_bajas b WHERE b.email = m.email)`;
@@ -244,8 +244,8 @@ export class MailingService {
   }
 
   /** Personas de un envío, de a 50. */
-  personas(id: string, dto: PersonasDto) {
-    const FILTROS: Record<PersonasDto['ver'], string> = {
+  personas(id: string, dto: Personas) {
+    const FILTROS: Record<Personas['ver'], string> = {
       clic: 'k.veces IS NOT NULL', 'sin-clic': `d.estado = 'enviado' AND k.veces IS NULL`, enviado: `d.estado = 'enviado'`,
       entregado: `e.estado = 'entregado'`, rebotado: `e.estado IN ('rebotado','bloqueado','spam')`,
       fallido: `d.estado = 'fallido'`, pendiente: `d.estado IN ('pendiente','enviando')`, omitido: `d.estado = 'omitido'`,
@@ -259,7 +259,7 @@ export class MailingService {
                         FROM arm_app.mailing_clics x JOIN arm_app.mailing_destinatarios y ON y.id = x.destinatario_id WHERE y.campana_id = $1 GROUP BY 1) k ON k.destinatario_id = d.id
            LEFT JOIN arm_app.mailing_entregas e ON e.resend_id = d.resend_id
           WHERE d.campana_id = $1 AND ${FILTROS[dto.ver]} AND ($2 = '' OR d.email ILIKE '%' || $2 || '%' OR d.nombre ILIKE '%' || $2 || '%')
-          ORDER BY k.ultimo DESC NULLS LAST, d.id LIMIT 51 OFFSET $3`, [id, q, dto.desde ?? 0]);
+          ORDER BY k.ultimo DESC NULLS LAST, d.id LIMIT 51 OFFSET $3`, [id, q, dto.desde]);
       return { personas: rows.slice(0, 50), hayMas: rows.length > 50 };
     });
   }

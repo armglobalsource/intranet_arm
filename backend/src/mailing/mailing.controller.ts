@@ -1,11 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 import { PermissionsGuard } from '../common/guards/permissions.guard';
-import { ContarDto, CrearCampanaDto, PersonasDto, PruebaDto } from './mailing.dto';
+import { ContarDto, CrearCampanaDto, PruebaDto, Vista, VISTAS } from './mailing.dto';
 import { MailingService } from './mailing.service';
 
 @Controller('mailing')
@@ -19,7 +19,11 @@ export class MailingController {
   @Get('campanas/:id/avance') @SkipThrottle()
   avance(@Param('id', ParseUUIDPipe) id: string) { return this.mailing.avance(id); }
   @Get('campanas/:id/personas')
-  personas(@Param('id', ParseUUIDPipe) id: string, @Query() dto: PersonasDto) { return this.mailing.personas(id, dto); }
+  // Parámetros uno a uno: la ruta de Next agrega «path» a la consulta y un DTO completo la rechazaría.
+  personas(@Param('id', ParseUUIDPipe) id: string, @Query('ver') ver: string, @Query('q') q?: string, @Query('desde') desde?: string) {
+    if (!VISTAS.includes(ver as Vista) || (q !== undefined && (typeof q !== 'string' || q.length > 100)) || (desde !== undefined && !/^\d{1,6}$/.test(String(desde)))) throw new BadRequestException('Consulta no válida.');
+    return this.mailing.personas(id, { ver: ver as Vista, q, desde: Number(desde ?? 0) });
+  }
   @Post('audiencia') @HttpCode(200) audiencia(@Body() dto: ContarDto) { return this.mailing.contar(dto.audiencia); }
   @Post('prueba') @HttpCode(200) @Throttle({ default: { limit: 10, ttl: 60000 } })
   prueba(@Body() dto: PruebaDto) { return this.mailing.prueba(dto); }

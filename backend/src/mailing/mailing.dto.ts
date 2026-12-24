@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsEmail, IsIn, IsInt, IsObject, IsString, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { ORIGENES } from './mailing.rules';
 
 export class AudienciaDto {
@@ -10,11 +10,8 @@ export class AudienciaDto {
 
 /** Qué personas de un envío mostrar. */
 export const VISTAS = ['clic', 'sin-clic', 'enviado', 'entregado', 'rebotado', 'fallido', 'pendiente', 'omitido'] as const;
-export class PersonasDto {
-  @IsIn(VISTAS) ver: (typeof VISTAS)[number];
-  @IsOptional() @IsString() @MaxLength(100) q?: string;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1_000_000) desde?: number;
-}
+export type Vista = (typeof VISTAS)[number];
+export interface Personas { ver: Vista; q?: string; desde: number }
 
 export class ContarDto {
   @IsObject() @ValidateNested() @Type(() => AudienciaDto) audiencia: AudienciaDto;
