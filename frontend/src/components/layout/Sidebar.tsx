@@ -168,6 +168,17 @@ function SoporteIcon({ active }: { active: boolean }) {
   );
 }
 
+function MailingIcon({ active }: { active: boolean }) {
+  const c = active ? '#373534' : '#76706b';
+  return (
+    <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none"
+      stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <path d="M22 7l-10 7L2 7" />
+    </svg>
+  );
+}
+
 function TecnicosIcon({ active }: { active: boolean }) {
   const c = active ? '#373534' : '#76706b';
   return (
@@ -227,6 +238,7 @@ const NAV: NavGroup[] = [
       { href: `${STATS_ROOT}/revisar`, label: 'Revisar reportes', icon: FichaIcon, permission: 'encuentros:review' },
     ],
   },
+  { href: '/dashboard/mailing', label: 'Mailing', section: 'Comunidad', icon: MailingIcon, permission: 'mailing:send' },
   {
     href:    '/dashboard/ministerios',
     label:   'Ministerios',

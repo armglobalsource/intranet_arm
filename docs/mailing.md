@@ -1,0 +1,34 @@
+# Mailing
+
+Correos masivos a la comunidad ARM desde **Comunidad → Mailing** (`/dashboard/mailing`).
+
+## Quién lo usa
+Requiere el permiso `mailing:send`. Los administradores (`*`) ya lo tienen; para otras personas se activa
+en Configuración → Roles del Sistema.
+
+## Cómo funciona
+1. **El correo:** se pega o sube el HTML (máximo 90 KB, imágenes como enlaces). `{{nombre}}` y `{{email}}` se
+   reemplazan por persona; sin nombre se usa «familia ARM».
+2. **A quién:** grupos de Wix y Grupos Pequeños, y países. Se cuenta un correo por persona, sin quienes se dieron de baja.
+   «Peticiones de oración» parte sin marcar.
+3. **Prueba y envío:** el total confirmado debe coincidir con el de la base; si cambió, no se crea el envío.
+   La pantalla pide tandas de 100 a Resend hasta terminar. Se puede detener y retomar desde el historial.
+
+Cada tanda se reserva antes de enviarse y usa una clave de idempotencia por grupo de personas, así un corte o
+dos pestañas abiertas no duplican correos. Resend conserva esa clave 24 horas. Si una dirección es inválida solo
+esa queda con error.
+
+## Bajas
+Cada correo lleva un enlace firmado a `/mailing/baja` y las cabeceras de baja con un clic (`POST /api/v1/mailing-baja`).
+Las bajas quedan en `arm_app.mailing_bajas`. Los correos de cuenta, entradas y pagos no pasan por aquí.
+La lista es propia de Ecosistema: el mailing de AR School tiene la suya.
+
+## Puesta en marcha
+1. Aplicar `supabase/migrations/20261224120000_mailing.sql`.
+2. Cargar los contactos (los archivos tienen datos personales y no van al repositorio):
+   `node backend/scripts/mailing-cargar-contactos.cjs "<carpeta con gp_parte_*.sql y wix_parte_*.sql>"` cuenta;
+   con `--aplicar` guarda en la base de `DATABASE_URL`. Se puede repetir: actualiza los existentes.
+3. Desplegar. Usa las variables que ya existen: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `FRONTEND_URL` y `JWT_SECRET`
+   (si `JWT_SECRET` cambia, los enlaces de baja de correos anteriores dejan de servir).
+
+El plan gratuito de Resend permite 100 correos al día y 3.000 al mes: confirmar el plan antes de un envío grande.

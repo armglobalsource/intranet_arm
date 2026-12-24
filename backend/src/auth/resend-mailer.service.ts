@@ -15,6 +15,11 @@ export function senderFor(configuredFrom: string, name?: string, email?: string)
   return { from: undefined, replyTo: undefined };
 }
 
+/** Correo de un mailing: uno por persona, con sus cabeceras para darse de baja. */
+export interface CampaignMail { to: string; subject: string; html: string; headers: Record<string, string> }
+/** `unknown`: no hubo respuesta clara; hay que reintentar con la misma clave de idempotencia. */
+export type CampaignResult = { status: 'sent'; ids: string[] } | { status: 'rejected' | 'rate_limit' | 'quota' | 'unknown' | 'refused' };
+
 @Injectable()
 export class ResendMailerService {
   constructor(private config: ConfigService) {}
@@ -97,5 +102,27 @@ export class ResendMailerService {
       if (i + 100 < mails.length) await new Promise((r) => setTimeout(r, 250));
     }
     return { sent, failed: mails.length - sent };
+  }
+
+  /** Un lote de mailing (hasta 100). Distingue el tipo de falla para que quien llama reintente sin duplicar. */
+  async sendCampaignBatch(mails: CampaignMail[], options: { idempotencyKey: string; senderName: string }): Promise<CampaignResult> {
+    const key = this.config.get<string>('RESEND_API_KEY');
+    const from = this.config.get<string>('RESEND_FROM_EMAIL');
+    if (!key || !from || !from.includes('@') || /[\r\n]/.test(from)) throw new ServiceUnavailableException('El envío de correos no está configurado. Avisa al administrador del sistema.');
+    const sender = senderFor(from, options.senderName).from ?? from;
+    let response: Response;
+    try {
+      response = await fetch('https://api.resend.com/emails/batch', {
+        method: 'POST', signal: AbortSignal.timeout(25000),
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': options.idempotencyKey },
+        body: JSON.stringify(mails.map((m) => ({ from: sender, to: [m.to], subject: m.subject, html: m.html, headers: m.headers }))),
+      });
+    } catch { return { status: 'unknown' }; }
+    const data = await response.json().catch(() => null) as { data?: { id?: string }[]; name?: string } | null;
+    if (response.ok) return { status: 'sent', ids: (data?.data ?? []).map((d) => String(d?.id ?? '')) };
+    if (response.status === 429) return { status: /quota/.test(String(data?.name)) ? 'quota' : 'rate_limit' };
+    if (response.status === 400 || response.status === 422) return { status: 'rejected' };
+    if (response.status === 409 || response.status >= 500) return { status: 'unknown' };
+    return { status: 'refused' };
   }
 }

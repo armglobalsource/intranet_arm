@@ -1,4 +1,5 @@
 export const PERMISSION_CATALOG = {
+  mailing: { label: 'Mailing', description: 'Correos masivos a los contactos de Wix y Grupos Pequeños', actions: { send: 'Preparar y enviar mailings' } },
   eventos: { label: 'Eventos', description: 'Eventos, publicación y configuración', actions: { manageAll: 'Administrar todos los eventos y categorías', manageCampus: 'Administrar eventos del propio campus', organize: 'Editar eventos asignados como organizador', checkin: 'Registrar ingresos en la puerta (eventos de su campus)', refund: 'Devolver pagos con Mercado Pago' } },
   'institutional-mail': {
     label: 'Correos y accesos', description: 'Solicitudes institucionales y control de cuentas',
@@ -248,6 +249,7 @@ export interface PermissionUiSection {
 }
 
 export const PERMISSION_UI_CONFIG: Record<string, PermissionUiSection> = {
+  mailing: { breadcrumb: ['Comunidad', 'Mailing'], viewActions: ['send'], editActions: [] },
   'institutional-mail': { breadcrumb: ['Correos y accesos'], viewActions: [], editActions: ['manage'], editLabel: 'Gestionar solicitudes e inventario (TI)', extra: [{key:'approval',label:'Habilitar al aprobador designado',actions:['approve']}] },
   orgchart:  { breadcrumb: ['Organigrama'],                          viewActions: ['view'], editActions: ['edit', 'delete'] },
   users:     { breadcrumb: ['Configuración', 'Personas'],            viewActions: ['view'], editActions: ['create', 'edit', 'delete'] },
