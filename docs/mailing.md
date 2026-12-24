@@ -21,13 +21,19 @@ Cada tanda se reserva antes de enviarse y usa una clave de idempotencia por grup
 dos pestañas abiertas no duplican correos. Resend conserva esa clave 24 horas. Si una dirección es inválida solo
 esa queda con error.
 
+## Avance y clics
+«Ver avance» muestra enviados, errores, pendientes y clics, y se actualiza solo. Cada enlace `http(s)` del correo pasa por
+`GET /api/v1/mailing-clic`, con el destino firmado: registra persona, enlace, veces y hora en `arm_app.mailing_clics`
+y redirige. Si el registro falla o tarda más de 1,5 s, igual redirige. Los correos de prueba no se registran.
+«Enviado» significa aceptado por Resend; entregas y rebotes se ven en Resend.
+
 ## Bajas
 Cada correo lleva un enlace firmado a `/mailing/baja` y las cabeceras de baja con un clic (`POST /api/v1/mailing-baja`).
 Las bajas quedan en `arm_app.mailing_bajas`. Los correos de cuenta, entradas y pagos no pasan por aquí.
 La lista es propia de Ecosistema: el mailing de AR School tiene la suya.
 
 ## Puesta en marcha
-1. Aplicar `supabase/migrations/20261224120000_mailing.sql`.
+1. Aplicar `supabase/migrations/20261224120000_mailing.sql` y `20261224200000_mailing_clics.sql`.
 2. Cargar los contactos (los archivos tienen datos personales y no van al repositorio):
    `node backend/scripts/mailing-cargar-contactos.cjs "<carpeta con gp_parte_*.sql y wix_parte_*.sql>"` cuenta;
    con `--aplicar` guarda en la base de `DATABASE_URL`. Se puede repetir: actualiza los existentes.

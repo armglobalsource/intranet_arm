@@ -7,11 +7,12 @@ import { api, apiErrorMessage } from '@/lib/api';
 import { useAuthStore } from '@/lib/store/auth.store';
 import { useRequirePermission } from '@/hooks/useRequirePermission';
 import { camposDe, completar, enlaceValido, imagenesPendientes, leerSeleccion, nombreImagen, publicarImagenes } from './mailing-archivos';
+import { AvanceMailing } from './AvanceMailing';
 import m from './mailing.module.css';
 
 type Audiencia = { wix: string[]; gp: string[]; paises: string[] };
 type Conteo = { total: number; wix: number; gp: number; bajas: number; cargados: boolean; paises: { pais: string; total: number }[] };
-type Campana = { id: string; asunto: string; remitente: string; audiencia: Audiencia; total: number; enviados: number; fallidos: number; omitidos: number; estado: 'enviando' | 'detenida' | 'enviada'; createdAt: string; creadoPor: string | null };
+type Campana = { id: string; asunto: string; remitente: string; audiencia: Audiencia; total: number; enviados: number; fallidos: number; omitidos: number; clics?: number; estado: 'enviando' | 'detenida' | 'enviada'; createdAt: string; creadoPor: string | null };
 type Tanda = { estado: Campana['estado']; enviados: number; fallidos: number; omitidos: number; total: number; pausa: 'espera' | 'cuota' | null };
 type Nota = { tono: 'ok' | 'error'; texto: string };
 
@@ -47,6 +48,7 @@ function Mailing() {
   const [nota, setNota] = useState<Nota | null>(null);
   const [archivo, setArchivo] = useState<Nota | null>(null);
   const [envio, setEnvio] = useState<{ id: string; hechos: number; total: number; fallidos: number; espera: boolean } | null>(null);
+  const [abierto, setAbierto] = useState<string | null>(null);
   const detener = useRef(false);
   const montado = useRef(true);
   useEffect(() => { montado.current = true; return () => { montado.current = false; }; }, []);
@@ -109,6 +111,7 @@ function Mailing() {
   /** Pide una tanda tras otra hasta terminar, detener o quedar sin cuota. */
   async function enviarTandas(id: string, totalInicial: number, hechos = 0) {
     detener.current = false;
+    setAbierto(id);
     setEnvio({ id, hechos, total: totalInicial, fallidos: 0, espera: false });
     try {
       while (montado.current) {
@@ -122,7 +125,7 @@ function Mailing() {
         for (let s = 0; s < (t.pausa ? 20 : 1) && !detener.current; s++) await esperar(t.pausa ? 1000 : 300);
       }
     } catch (e) { setNota({ tono: 'error', texto: `${apiErrorMessage(e, 'Se cortó el envío.')} Puedes retomarlo desde el historial.` }); }
-    finally { if (montado.current) setEnvio(null); void qc.invalidateQueries({ queryKey: ['mailing-campanas'] }); }
+    finally { if (montado.current) setEnvio(null); for (const clave of ['mailing-campanas', 'mailing-avance', 'mailing-personas']) void qc.invalidateQueries({ queryKey: [clave] }); }
   }
 
   async function enviar() {
@@ -223,6 +226,8 @@ function Mailing() {
         )}
       </section>
 
+      {abierto && <AvanceMailing key={abierto} id={abierto} enviando={envio?.id === abierto} alCerrar={() => setAbierto(null)} />}
+
       <section className={m.card} aria-labelledby="ml-historial">
         <h2 id="ml-historial">Historial</h2>
         {historial.isError && <p className={m.error} role="alert">{apiErrorMessage(historial.error, 'No se pudo cargar el historial.')}</p>}
@@ -230,8 +235,9 @@ function Mailing() {
         <ul className={m.historial}>{historial.data?.map((c) => (
           <li key={c.id}>
             <div><b>{c.asunto}</b><span>{new Date(c.createdAt).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })}{c.creadoPor ? ` · ${c.creadoPor}` : ''}</span>
-              <span>{n(c.enviados)} de {n(c.total)} enviados{c.fallidos ? ` · ${n(c.fallidos)} con error` : ''}{c.omitidos ? ` · ${n(c.omitidos)} se dieron de baja antes` : ''}</span></div>
+              <span>{n(c.enviados)} de {n(c.total)} enviados{c.clics ? ` · ${n(c.clics)} hicieron clic` : ''}{c.fallidos ? ` · ${n(c.fallidos)} con error` : ''}{c.omitidos ? ` · ${n(c.omitidos)} se dieron de baja antes` : ''}</span></div>
             <span className={m.badge} data-estado={c.estado}>{envio?.id === c.id ? 'Enviando' : ESTADOS[c.estado]}</span>
+            <button type="button" className={m.secondary} aria-expanded={abierto === c.id} onClick={() => setAbierto(abierto === c.id ? null : c.id)}>{abierto === c.id ? 'Ocultar avance' : 'Ver avance'}</button>
             {c.estado !== 'enviada' && !envio && <button type="button" className={m.secondary} onClick={() => void retomar(c)}>Retomar envío</button>}
           </li>
         ))}</ul>

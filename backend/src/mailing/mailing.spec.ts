@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ResendMailerService } from '../auth/resend-mailer.service';
-import { armarCorreo, bajaValida, claveGrupo, datoPendiente, enlacesBaja, errorHtml } from './mailing.rules';
+import { armarCorreo, bajaValida, claveGrupo, clicValido, datoPendiente, esRobot, enlacesBaja, errorHtml } from './mailing.rules';
 import { MailingService } from './mailing.service';
 
 const SECRETO = 's'.repeat(40);
@@ -39,6 +39,30 @@ describe('Mailing: armado del correo', () => {
     expect(errorHtml(HTML + '<img src="https://example.com/a.jpg"><td background="https://example.com/b.jpg">')).toBeNull();
     expect(datoPendiente('nos vemos a las [PONER HORA]')).toBe('[PONER HORA]');
     expect(datoPendiente(HTML)).toBeNull();
+  });
+  it('registra clics con enlaces firmados que solo llevan a su destino', async () => {
+    const correo = HTML.replace('</p>', '</p><a class="x" href="https://youtu.be/abc?a=1&amp;b=2"><img src="https://example.com/i.png"></a><a href="mailto:x@example.invalid">c</a>');
+    const { html } = armarCorreo(correo, { id: 7, email: 'ana@example.invalid', nombre: 'Ana' }, 'https://example.com', SECRETO);
+    const link = new URL(/<a class="x" href="([^"]+)"/.exec(html)![1].replace(/&amp;/g, '&'));
+    expect(link.origin + link.pathname).toBe('https://example.com/api/v1/mailing-clic');
+    const [d, u, t] = ['d', 'u', 't'].map((k) => link.searchParams.get(k)!);
+    expect([d, u]).toEqual(['7', 'https://youtu.be/abc?a=1&b=2']);
+    expect(html).toContain('src="https://example.com/i.png"');
+    expect(html).toContain('href="mailto:x@example.invalid"');
+    expect(html).toMatch(/href="https:\/\/example\.com\/mailing\/baja/); // la baja no pasa por el registro
+    expect(clicValido(SECRETO, d, u, t)).toBe(true);
+    expect(clicValido(SECRETO, d, 'https://malo.example', t)).toBe(false);
+    expect(clicValido(SECRETO, '8', u, t)).toBe(false);
+    expect(clicValido(SECRETO, d, undefined, t)).toBe(false);
+
+    const db = { query: vi.fn(async () => { throw new Error('sin base'); }) };
+    const svc = new MailingService(db as any, {} as any, config as any);
+    expect(await svc.clic(d, u, t, 'Mozilla/5.0 (iPhone)')).toBe(u); // aunque falle el registro
+    expect(db.query).toHaveBeenCalledTimes(1);
+    expect(await svc.clic(d, u, t, 'Googlebot/2.1')).toBe(u);
+    expect(db.query).toHaveBeenCalledTimes(1);
+    await expect(svc.clic(d, 'https://malo.example', t, 'Mozilla/5.0')).rejects.toThrow(/no es válido/);
+    expect([esRobot(undefined), esRobot('Mozilla/5.0 (Linux; Android 14) Chrome/120')]).toEqual([true, false]);
   });
   it('usa la misma clave para el mismo grupo', () => {
     expect(claveGrupo('c', [1, 2])).toBe(claveGrupo('c', ['1', '2']));

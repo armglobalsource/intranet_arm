@@ -53,11 +53,28 @@ export function bajaValida(secreto: string, id: unknown, token: unknown): boolea
   return esperado.length === dado.length && timingSafeEqual(esperado, dado);
 }
 
-/** Correo final de una persona: reemplaza {{nombre}} y {{email}}, y agrega el pie y las cabeceras de baja. */
+const firmaClic = (secreto: string, id: string, url: string) => createHmac('sha256', secreto).update(`mailing-clic:${id}:${url}`).digest('base64url').slice(0, 32);
+
+/** Enlace que registra el clic y lleva a `url`. El destino va firmado: no sirve para redirigir a otra parte. */
+export const enlaceClic = (origin: string, secreto: string, id: number | string, url: string) =>
+  `${origin}/api/v1/mailing-clic?${new URLSearchParams({ d: String(id), u: url, t: firmaClic(secreto, String(id), url) })}`;
+
+export function clicValido(secreto: string, id: unknown, url: unknown, token: unknown): boolean {
+  if (typeof id !== 'string' || !/^\d{1,18}$/.test(id) || typeof url !== 'string' || !/^https?:\/\//i.test(url) || typeof token !== 'string') return false;
+  const esperado = Buffer.from(firmaClic(secreto, id, url)), dado = Buffer.from(token);
+  return esperado.length === dado.length && timingSafeEqual(esperado, dado);
+}
+/** Revisores automáticos que abren los enlaces antes que la persona. No los cubre a todos. */
+export const esRobot = (agente: unknown) => typeof agente !== 'string' || !agente || /bot\b|crawl|spider|preview|scan|proofpoint|barracuda|mimecast|curl|wget|python|headless/i.test(agente);
+
+const leerHref = (s: string) => s.trim().replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+
+/** Correo final de una persona: reemplaza {{nombre}} y {{email}}, registra los clics y agrega el pie y las cabeceras de baja. */
 export function armarCorreo(html: string, d: Destinatario, origin: string, secreto: string) {
   const { pagina, unClic } = enlacesBaja(origin, secreto, d.id);
   const nombre = escapeHtml(d.nombre?.trim() || 'familia ARM');
-  const cuerpo = html.replace(/\{\{\s*nombre\s*\}\}/gi, () => nombre).replace(/\{\{\s*email\s*\}\}/gi, () => escapeHtml(d.email));
+  const cuerpo = html.replace(/\{\{\s*nombre\s*\}\}/gi, () => nombre).replace(/\{\{\s*email\s*\}\}/gi, () => escapeHtml(d.email))
+    .replace(/(<a\b[^>]*?\shref\s*=\s*)(["'])(\s*https?:\/\/[\s\S]*?)\2/gi, (_t, antes, q, href) => `${antes}${q}${escapeHtml(enlaceClic(origin, secreto, d.id, leerHref(href)))}${q}`);
   const pie = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:16px 20px 24px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#6f6a65;">Recibes este correo porque participaste en actividades de ARM Global.<br><a href="${escapeHtml(pagina)}" style="color:#6f6a65;text-decoration:underline;">No quiero recibir más correos como este</a></td></tr></table>`;
   const fin = cuerpo.toLowerCase().lastIndexOf('</body>');
   return {

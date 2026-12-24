@@ -80,6 +80,46 @@ test('mailing: sin cuota se corta y se retoma desde el historial', async ({ page
   await expect(page.getByRole('region', { name: '3. Probar y enviar' }).getByRole('alert')).toContainText('límite de envíos del plan de correo');
 });
 
+for (const width of [393, 1280]) {
+  test(`mailing ${width}px: avance en vivo y quién hizo clic`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await login(page, ['mailing:send']);
+    const persona = (i: number) => ({ id: String(i), email: `p${i}@example.invalid`, nombre: `Persona ${i}`, estado: 'enviado', enviadoAt: '2026-12-24T23:10:00Z', error: null, veces: 2, ultimoClic: '2026-12-24T23:30:00Z', enlaces: ['https://youtu.be/abc123'] });
+    const calls = await api(page, ({ path, query }) => {
+      if (path === '/mailing/audiencia') return conteo;
+      if (path === '/mailing/campanas') return [{ id: 'c1', asunto: 'Feliz Navidad', remitente: 'ARM Global', audiencia: {}, total: 1000, enviados: 600, fallidos: 10, omitidos: 5, clics: 90, estado: 'enviando', createdAt: '2026-12-24T23:00:00Z', creadoPor: null }];
+      if (path === '/mailing/campanas/c1/avance') return { id: 'c1', asunto: 'Feliz Navidad', estado: 'enviando', total: 1000, enviados: 600, fallidos: 10, omitidos: 5, pendientes: 385, clics: 90, enlaces: [{ url: 'https://youtu.be/abc123', personas: 85, veces: 120 }, { url: 'https://www.instagram.com/armglobal_', personas: 9, veces: 9 }] };
+      if (path === '/mailing/campanas/c1/personas') {
+        if (query.get('q')) return { personas: [persona(77)], hayMas: false };
+        if (query.get('ver') !== 'clic') return { personas: [], hayMas: false };
+        const desde = Number(query.get('desde'));
+        return { personas: Array.from({ length: desde ? 40 : 50 }, (_, i) => persona(desde + i + 1)), hayMas: !desde };
+      }
+      return [];
+    });
+    await page.goto('/dashboard/mailing');
+    await expect(page.getByText('90 hicieron clic')).toBeVisible();
+    await page.getByRole('button', { name: 'Ver avance' }).click();
+    const panel = page.getByRole('region', { name: 'Avance: Feliz Navidad' });
+    await expect(panel).toContainText('615 de 1.000 correos procesados');
+    await expect(panel.getByRole('img')).toHaveAccessibleName('600 enviados, 10 con error, 5 de baja y 385 por enviar');
+    await expect(panel).toContainText('90 15%');
+    await expect(panel).toContainText('85 personas');
+    const personas = panel.getByRole('list', { name: 'Personas' }).getByRole('listitem');
+    await expect(personas).toHaveCount(50);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await panel.screenshot({ path: `test-results/mailing-avance-${width}.png` });
+    await panel.getByRole('button', { name: 'Ver más' }).click();
+    await expect(personas).toHaveCount(90);
+    await panel.getByLabel('Buscar por nombre o correo').fill('77');
+    await expect(personas).toHaveCount(1);
+    await panel.getByLabel('Buscar por nombre o correo').fill('');
+    await panel.getByRole('button', { name: /Con error/ }).click();
+    await expect(panel).toContainText('No hay personas en este grupo.');
+    expect(calls.some((c) => c.path.endsWith('/personas') && c.query.get('ver') === 'fallido')).toBe(true);
+  });
+}
+
 test('mailing: sin permiso no se ve el menú ni la página', async ({ page }) => {
   await login(page, ['content:view']);
   await api(page, () => []);
