@@ -62,6 +62,22 @@ describe('authorized direct uploads', () => {
     expect(storage.discardUpload).toHaveBeenCalledTimes(2);
   });
 
+  it('imagen de mailing: solo con permiso de mailing, solo imágenes reales y URL pública', async () => {
+    await expect(controller.ticket({ purpose: 'mailing-image', contentType: 'image/gif', size: 8 }, { ...actor, permissions: ['eventos:organize'] })).rejects.toThrow();
+    const editor = { ...actor, permissions: ['mailing:send'] };
+    await expect(controller.ticket({ purpose: 'mailing-image', contentType: 'image/svg+xml', size: 8 }, editor)).rejects.toThrow();
+    const gif = Buffer.from('GIF89a..');
+    storage.readUpload.mockResolvedValue(gif);
+    storage.uploadPublic.mockResolvedValue('https://example.supabase.co/public/mailing/x.gif');
+    const { ticket } = await controller.ticket({ purpose: 'mailing-image', contentType: 'image/gif', size: 8 }, editor);
+    await expect(controller.eventCover({ ticket }, { ...actor, permissions: ['*'] })).rejects.toThrow();
+    await expect(controller.mailingImage({ ticket }, editor)).resolves.toEqual({ url: 'https://example.supabase.co/public/mailing/x.gif' });
+    expect(storage.uploadPublic).toHaveBeenCalledWith(expect.stringMatching(/^mailing\/12-\d+-[a-f0-9]{8}\.gif$/), gif, 'image/gif');
+    storage.readUpload.mockResolvedValue(Buffer.from('<html>no'));
+    await expect(controller.mailingImage({ ticket }, editor)).rejects.toThrow(/no es una imagen/);
+    expect(storage.discardUpload).toHaveBeenCalledTimes(2);
+  });
+
   it('reconoce las firmas de JPG, PNG y WebP', () => {
     expect(looksLikeImage(Buffer.from([0xff, 0xd8, 0xff, 0xe0]), 'image/jpeg')).toBe(true);
     expect(looksLikeImage(Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 ')]), 'image/webp')).toBe(true);

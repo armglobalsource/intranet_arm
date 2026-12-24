@@ -29,8 +29,13 @@ export function errorHtml(html: string): string | null {
   if (Buffer.byteLength(JSON.stringify(html)) > MAX_HTML) return 'El HTML es demasiado grande (máximo 90 KB; Gmail corta los correos más largos). Las imágenes deben ir como enlaces, no incrustadas.';
   if (/<script\b/i.test(html)) return 'El HTML tiene <script>: los correos no pueden llevar código.';
   if (/<form\b/i.test(html)) return 'El HTML tiene un formulario: los correos no pueden llevarlos. Usa un botón con enlace.';
+  const sinPublicar = [...html.matchAll(/\s(?:src|background)\s*=\s*(["'])([\s\S]*?)\1/gi)].map((x) => x[2].trim()).filter((r) => r && !/^(https?:|\/\/|cid:|\{\{)/i.test(r));
+  if (sinPublicar.length) return `Hay imágenes que nadie vería porque no están publicadas (${[...new Set(sinPublicar)].slice(0, 3).map((r) => (/^data:/i.test(r) ? 'incrustada' : r.slice(0, 60))).join(', ')}). Sube el ZIP con el HTML y sus imágenes.`;
   return null;
 }
+
+/** Dato que quedó sin completar en el diseño, como [PONER HORA]. Se permite en la prueba, no en el envío. */
+export const datoPendiente = (html: string) => /\[(?:PONER|COMPLETAR|PENDIENTE)\b[^\]<>\n]{0,60}\]/i.exec(html)?.[0] ?? null;
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

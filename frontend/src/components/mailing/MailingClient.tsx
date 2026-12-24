@@ -6,6 +6,7 @@ import { Send, Upload, Users } from 'lucide-react';
 import { api, apiErrorMessage } from '@/lib/api';
 import { useAuthStore } from '@/lib/store/auth.store';
 import { useRequirePermission } from '@/hooks/useRequirePermission';
+import { camposDe, completar, enlaceValido, imagenesPendientes, leerSeleccion, nombreImagen, publicarImagenes } from './mailing-archivos';
 import m from './mailing.module.css';
 
 type Audiencia = { wix: string[]; gp: string[]; paises: string[] };
@@ -23,6 +24,9 @@ const INICIAL: Audiencia = { wix: ['contactos', 'eventos', 'formularios'], gp: [
 const ESTADOS = { enviando: 'Incompleto', detenida: 'Detenido', enviada: 'Enviado' };
 const n = (v: number) => v.toLocaleString('es-CL');
 const alternar = (lista: string[], v: string) => (lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v]);
+const MAX_HTML = 90_000;
+const sitio = (url: string) => (/youtu\.?be/i.test(url) ? 'YouTube' : /instagram\./i.test(url) ? 'Instagram' : url.replace(/^https?:\/\/(www\.)?/i, '').split(/[/?#]/)[0] || 'Enlace');
+const nombreMarca = (marca: string) => { const t = marca.slice(1, -1).replace(/^\S+\s*/, '').toLowerCase(); return t ? t[0].toUpperCase() + t.slice(1) : marca; };
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function MailingClient() {
@@ -36,9 +40,12 @@ function Mailing() {
   const [correo, setCorreo] = useState({ asunto: '', remitente: 'ARM Global', html: '' });
   const [audiencia, setAudiencia] = useState<Audiencia>(INICIAL);
   const [para, setPara] = useState(miCorreo);
-  const [ocupado, setOcupado] = useState<'' | 'prueba' | 'crear'>('');
+  const [ocupado, setOcupado] = useState<'' | 'archivo' | 'prueba' | 'crear'>('');
+  // Lo escrito en «Enlaces y datos»: dirección o marca original → valor nuevo.
+  const [valores, setValores] = useState<Record<string, string>>({});
   const [confirmando, setConfirmando] = useState(false);
   const [nota, setNota] = useState<Nota | null>(null);
+  const [archivo, setArchivo] = useState<Nota | null>(null);
   const [envio, setEnvio] = useState<{ id: string; hechos: number; total: number; fallidos: number; espera: boolean } | null>(null);
   const detener = useRef(false);
   const montado = useRef(true);
@@ -53,8 +60,13 @@ function Mailing() {
     const lista = conteo.data?.paises ?? [];
     return [...lista, ...audiencia.paises.filter((p) => !lista.some((x) => x.pais === p)).map((pais) => ({ pais, total: 0 }))];
   }, [conteo.data, audiencia.paises]);
-  const vistaPrevia = useMemo(() => correo.html.replace(/\{\{\s*nombre\s*\}\}/gi, 'María González').replace(/\{\{\s*email\s*\}\}/gi, 'maria@ejemplo.cl'), [correo.html]);
-  const listo = !!correo.asunto.trim() && !!correo.remitente.trim() && correo.html.trim().length >= 50;
+  const campos = useMemo(() => camposDe(correo.html), [correo.html]);
+  const htmlFinal = useMemo(() => completar(correo.html, valores), [correo.html, valores]);
+  const sinImagen = useMemo(() => Array.from(new Set(imagenesPendientes(correo.html).map(nombreImagen))), [correo.html]);
+  const sinCompletar = useMemo(() => camposDe(htmlFinal).marcas, [htmlFinal]);
+  const enlaceMalo = campos.enlaces.some(({ url }) => valores[url] !== undefined && !enlaceValido(valores[url]));
+  const vistaPrevia = useMemo(() => htmlFinal.replace(/\{\{\s*nombre\s*\}\}/gi, 'María González').replace(/\{\{\s*email\s*\}\}/gi, 'maria@ejemplo.cl'), [htmlFinal]);
+  const listo = !!correo.asunto.trim() && !!correo.remitente.trim() && correo.html.trim().length >= 50 && !sinImagen.length && !enlaceMalo && ocupado !== 'archivo';
 
   // Evita cerrar la pestaña a mitad del envío sin querer (igual se puede retomar después).
   useEffect(() => {
@@ -65,20 +77,31 @@ function Mailing() {
   }, [envio]);
 
   function cambiar(cambio: Partial<typeof correo>) { setCorreo((c) => ({ ...c, ...cambio })); setConfirmando(false); }
+  function completarDato(clave: string, valor: string) { setValores((v) => ({ ...v, [clave]: valor })); setConfirmando(false); }
   function filtrar(cambio: Partial<Audiencia>) { setAudiencia((a) => ({ ...a, ...cambio })); setConfirmando(false); }
 
-  async function leerArchivo(archivo?: File) {
-    if (!archivo) return;
-    if (archivo.size > 90_000) return setNota({ tono: 'error', texto: 'El archivo pesa más de 90 KB. Las imágenes deben ir como enlaces, no incrustadas.' });
-    const html = await archivo.text();
-    const titulo = /<title>([^<]{3,150})<\/title>/i.exec(html)?.[1].trim();
-    cambiar({ html, ...(!correo.asunto && titulo ? { asunto: titulo } : {}) });
-    setNota(null);
+  /** HTML, ZIP o imágenes sueltas: publica las imágenes y deja el correo apuntando a ellas. */
+  async function leerArchivos(files: File[]) {
+    if (!files.length) return;
+    setOcupado('archivo'); setNota(null); setArchivo(null); setConfirmando(false);
+    try {
+      const { html: nuevo, imagenes } = await leerSeleccion(files);
+      const origen = nuevo ?? correo.html;
+      if (!origen.trim()) throw new Error('Sube primero el HTML del correo, o el ZIP que trae el HTML con sus imágenes.');
+      const { html, subidas } = await publicarImagenes(origen, imagenes);
+      if (new Blob([html]).size > MAX_HTML) throw new Error('El HTML pesa más de 90 KB sin contar las imágenes, y Gmail corta los correos tan largos.');
+      if (!nuevo && !subidas) throw new Error('El correo no usa ninguna imagen con ese nombre.');
+      const titulo = /<title>([^<]{3,150})<\/title>/i.exec(html)?.[1].trim();
+      cambiar({ html, ...(nuevo && !correo.asunto && titulo ? { asunto: titulo } : {}) });
+      if (nuevo) setValores({});
+      setArchivo({ tono: 'ok', texto: subidas ? `Correo cargado con ${subidas === 1 ? '1 imagen' : `${subidas} imágenes`}.` : 'Correo cargado.' });
+    } catch (e) { setArchivo({ tono: 'error', texto: apiErrorMessage(e, e instanceof Error && e.message ? e.message : 'No se pudo leer el archivo.') }); }
+    finally { setOcupado(''); }
   }
 
   async function probar() {
     setOcupado('prueba'); setNota(null);
-    try { const { data } = await api.post<{ message: string }>('/mailing/prueba', { ...correo, para }); setNota({ tono: 'ok', texto: data.message }); }
+    try { const { data } = await api.post<{ message: string }>('/mailing/prueba', { ...correo, html: htmlFinal, para }); setNota({ tono: 'ok', texto: data.message }); }
     catch (e) { setNota({ tono: 'error', texto: apiErrorMessage(e, 'No se pudo enviar la prueba.') }); }
     finally { setOcupado(''); }
   }
@@ -106,7 +129,7 @@ function Mailing() {
     if (!total) return;
     setOcupado('crear'); setNota(null);
     try {
-      const { data } = await api.post<{ id: string; total: number }>('/mailing/campanas', { ...correo, audiencia, totalEsperado: total });
+      const { data } = await api.post<{ id: string; total: number }>('/mailing/campanas', { ...correo, html: htmlFinal, audiencia, totalEsperado: total });
       setConfirmando(false); setOcupado('');
       await enviarTandas(data.id, data.total);
     } catch (e) { setNota({ tono: 'error', texto: apiErrorMessage(e, 'No se pudo crear el envío.') }); void conteo.refetch(); }
@@ -137,10 +160,22 @@ function Mailing() {
           <label className={m.field}><span>Nombre del remitente</span><input maxLength={80} value={correo.remitente} onChange={(e) => cambiar({ remitente: e.target.value })} /></label>
           <div className={m.field}><label htmlFor="ml-html">HTML del correo</label>
             <textarea id="ml-html" rows={9} spellCheck={false} className={m.codigo} value={correo.html} onChange={(e) => cambiar({ html: e.target.value })} placeholder="Pega aquí el HTML o sube el archivo" />
-            <small>Escribe <code>{'{{nombre}}'}</code> donde quieras el nombre de cada persona. Las imágenes van como enlaces.</small></div>
-          <label className={m.subir}><Upload size={16} aria-hidden="true" />Subir archivo HTML<input type="file" accept=".html,.htm,text/html" onChange={(e) => { void leerArchivo(e.target.files?.[0]); e.target.value = ''; }} /></label>
+            <small>Escribe <code>{'{{nombre}}'}</code> donde quieras el nombre de cada persona.</small></div>
+          <label className={m.subir}><Upload size={16} aria-hidden="true" />{ocupado === 'archivo' ? 'Subiendo…' : 'Subir ZIP, HTML o imágenes'}<input type="file" multiple disabled={ocupado !== ''} accept=".zip,.html,.htm,.jpg,.jpeg,.png,.gif,.webp" onChange={(e) => { void leerArchivos(Array.from(e.target.files ?? [])); e.target.value = ''; }} /></label>
+          <p className={m.ayuda}>Si el correo tiene imágenes, sube el ZIP completo (el HTML con su carpeta de imágenes).</p>
+          {archivo && <p className={archivo.tono === 'ok' ? m.ok : m.error} role={archivo.tono === 'ok' ? 'status' : 'alert'}>{archivo.texto}</p>}
+          {sinImagen.length > 0 && <p className={m.aviso}>Faltan imágenes: <b>{sinImagen.join(', ')}</b>. Súbelas con el mismo botón; si no, nadie las verá.</p>}
+          {campos.marcas.length + campos.enlaces.length > 0 && (
+            <fieldset className={m.grupo}><legend>Enlaces y datos del correo</legend>
+              {campos.marcas.map((marca) => <label key={marca} className={m.field}><span>{nombreMarca(marca)}</span><input maxLength={200} value={valores[marca] ?? ''} placeholder={`Reemplaza ${marca}`} onChange={(e) => completarDato(marca, e.target.value)} /></label>)}
+              {campos.enlaces.map(({ url, veces }) => {
+                const malo = valores[url] !== undefined && !enlaceValido(valores[url]);
+                return <label key={url} className={m.field}><span>Enlace de {sitio(url)}{veces > 1 ? ` (aparece ${veces} veces)` : ''}</span><input inputMode="url" maxLength={1000} aria-invalid={malo} value={valores[url] ?? url} onChange={(e) => completarDato(url, e.target.value)} />{malo && <small className={m.malo}>Escribe una dirección web válida, como https://youtu.be/…</small>}</label>;
+              })}
+            </fieldset>
+          )}
         </section>
-        <section className={m.card} aria-labelledby="ml-vista">
+        <section className={`${m.card} ${m.previa}`} aria-labelledby="ml-vista">
           <h2 id="ml-vista">Vista previa</h2>
           {correo.html.trim() ? <iframe title="Vista previa del correo" sandbox="" srcDoc={vistaPrevia} className={m.vista} /> : <div className={m.vistaVacia}>Aquí verás el correo tal como llegará.</div>}
         </section>
@@ -167,6 +202,7 @@ function Mailing() {
       <section className={m.card} aria-labelledby="ml-enviar">
         <h2 id="ml-enviar">3. Probar y enviar</h2>
         {nota && <p className={nota.tono === 'ok' ? m.ok : m.error} role={nota.tono === 'ok' ? 'status' : 'alert'}>{nota.texto}</p>}
+        {!envio && sinCompletar.length > 0 && <p className={m.aviso}>Antes de enviar, completa <b>{sinCompletar.join(', ')}</b> en «Enlaces y datos del correo». La prueba sí la puedes mandar.</p>}
         {envio ? (
           <div className={m.progreso}>
             <p role="status">{envio.espera ? 'En pausa por unos segundos; sigue solo.' : 'Enviando…'} <b>{n(envio.hechos)} de {n(envio.total)}</b>{envio.fallidos ? ` · ${n(envio.fallidos)} con error` : ''}</p>
@@ -176,13 +212,13 @@ function Mailing() {
         ) : confirmando ? (
           <div className={m.confirm} role="group" aria-label="Confirmar envío">
             <p>¿Enviar «{correo.asunto}» a <b>{total == null ? '…' : n(total)} correos</b> ({audiencia.paises.length > 4 ? `${audiencia.paises.length} países` : audiencia.paises.join(', ')})? No se puede deshacer.</p>
-            <div className={m.actions}><button type="button" className={m.secondary} onClick={() => setConfirmando(false)}>Revisar</button><button type="button" className={m.primary} disabled={!total || ocupado !== ''} onClick={() => void enviar()}><Send size={15} aria-hidden="true" />{ocupado === 'crear' ? 'Preparando…' : 'Sí, enviar ahora'}</button></div>
+            <div className={m.actions}><button type="button" className={m.secondary} onClick={() => setConfirmando(false)}>Revisar</button><button type="button" className={m.primary} disabled={!total || !listo || sinCompletar.length > 0 || ocupado !== ''} onClick={() => void enviar()}><Send size={15} aria-hidden="true" />{ocupado === 'crear' ? 'Preparando…' : 'Sí, enviar ahora'}</button></div>
           </div>
         ) : (
           <div className={m.enviar}>
             <label className={m.field}><span>Enviar prueba a</span><input type="email" value={para} onChange={(e) => setPara(e.target.value)} /></label>
             <button type="button" className={m.secondary} disabled={!listo || !para.trim() || ocupado !== ''} onClick={() => void probar()}>{ocupado === 'prueba' ? 'Enviando prueba…' : 'Enviar prueba'}</button>
-            <button type="button" className={m.primary} disabled={!listo || !total || ocupado !== ''} onClick={() => { setNota(null); setConfirmando(true); }}>Revisar y enviar</button>
+            <button type="button" className={m.primary} disabled={!listo || !total || sinCompletar.length > 0 || ocupado !== ''} onClick={() => { setNota(null); setConfirmando(true); }}>Revisar y enviar</button>
           </div>
         )}
       </section>

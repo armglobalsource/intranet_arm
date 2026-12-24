@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ResendMailerService } from '../auth/resend-mailer.service';
-import { armarCorreo, bajaValida, claveGrupo, enlacesBaja, errorHtml } from './mailing.rules';
+import { armarCorreo, bajaValida, claveGrupo, datoPendiente, enlacesBaja, errorHtml } from './mailing.rules';
 import { MailingService } from './mailing.service';
 
 const SECRETO = 's'.repeat(40);
@@ -32,6 +32,13 @@ describe('Mailing: armado del correo', () => {
     expect(errorHtml(HTML + '<script>1</script>')).toMatch(/script/);
     expect(errorHtml(HTML + '<form>')).toMatch(/formulario/);
     expect(errorHtml(HTML + 'x'.repeat(95_000))).toMatch(/demasiado grande/);
+  });
+  it('rechaza imágenes sin publicar y detecta datos sin completar', () => {
+    expect(errorHtml(HTML + '<img src="imagenes/portada.jpg">')).toMatch(/imagenes\/portada\.jpg/);
+    expect(errorHtml(HTML + '<img src="data:image/png;base64,AAAA">')).toMatch(/incrustada/);
+    expect(errorHtml(HTML + '<img src="https://example.com/a.jpg"><td background="https://example.com/b.jpg">')).toBeNull();
+    expect(datoPendiente('nos vemos a las [PONER HORA]')).toBe('[PONER HORA]');
+    expect(datoPendiente(HTML)).toBeNull();
   });
   it('usa la misma clave para el mismo grupo', () => {
     expect(claveGrupo('c', [1, 2])).toBe(claveGrupo('c', ['1', '2']));

@@ -4,7 +4,7 @@ import { randomUUID } from 'crypto';
 import { CampaignMail, ResendMailerService } from '../auth/resend-mailer.service';
 import { DatabaseService } from '../common/database/database.service';
 import { CrearCampanaDto, PruebaDto } from './mailing.dto';
-import { armarCorreo, Audiencia, audienciaSql, bajaValida, claveGrupo, Destinatario, errorHtml, POR_TANDA, SIN_PAIS } from './mailing.rules';
+import { armarCorreo, Audiencia, audienciaSql, bajaValida, claveGrupo, datoPendiente, Destinatario, errorHtml, POR_TANDA, SIN_PAIS } from './mailing.rules';
 
 const SIN_BAJA = `NOT EXISTS (SELECT 1 FROM arm_app.mailing_bajas b WHERE b.email = m.email)`;
 /** Si un lote reservado no se confirmó en este tiempo, el envío se cortó y se puede reintentar. */
@@ -93,6 +93,8 @@ export class MailingService {
   /** Guarda el correo y la lista de destinatarios. Todavía no envía: eso lo hace `tanda`. */
   crear(userId: number, dto: CrearCampanaDto) {
     const { asunto, remitente } = this.revisar(dto);
+    const falta = datoPendiente(dto.html) ?? datoPendiente(dto.asunto);
+    if (falta) throw new BadRequestException(`Falta completar ${falta} en el correo.`);
     this.validarAudiencia(dto.audiencia);
     this.enlace();
     return this.conTablas(() => this.db.transaction(async (client) => {

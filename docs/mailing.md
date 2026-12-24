@@ -7,7 +7,10 @@ Requiere el permiso `mailing:send`. Los administradores (`*`) ya lo tienen; para
 en Configuración → Roles del Sistema.
 
 ## Cómo funciona
-1. **El correo:** se pega o sube el HTML (máximo 90 KB, imágenes como enlaces). `{{nombre}}` y `{{email}}` se
+1. **El correo:** se pega el HTML o se sube un ZIP con el HTML y sus imágenes (también sirven sueltos). El HTML admite
+   90 KB; cada imagen, 5 MB. Las imágenes usadas se guardan en `arm-public/mailing/` y el HTML queda apuntando a ellas.
+   «Enlaces y datos del correo» permite cambiar cada enlace y completar marcas como `[PONER HORA]`; con una marca
+   pendiente se puede enviar la prueba, no el mailing. `{{nombre}}` y `{{email}}` se
    reemplazan por persona; sin nombre se usa «familia ARM».
 2. **A quién:** grupos de Wix y Grupos Pequeños, y países. Se cuenta un correo por persona, sin quienes se dieron de baja.
    «Peticiones de oración» parte sin marcar.
