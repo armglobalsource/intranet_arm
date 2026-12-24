@@ -25,7 +25,12 @@ esa queda con error.
 «Ver avance» muestra enviados, errores, pendientes y clics, y se actualiza solo. Cada enlace `http(s)` del correo pasa por
 `GET /api/v1/mailing-clic`, con el destino firmado: registra persona, enlace, veces y hora en `arm_app.mailing_clics`
 y redirige. Si el registro falla o tarda más de 1,5 s, igual redirige. Los correos de prueba no se registran.
-«Enviado» significa aceptado por Resend; entregas y rebotes se ven en Resend.
+«Enviado» significa aceptado por Resend.
+
+Entregas y rebotes llegan por un webhook de Resend a `POST /api/v1/mailing-avisos?t=<firma>` y quedan en
+`arm_app.mailing_entregas`. La pantalla muestra la dirección completa para registrarla una vez en Resend → Webhooks con
+los eventos `email.delivered, email.delivery_delayed, email.bounced, email.complained, email.failed, email.suppressed`.
+La firma sale de `JWT_SECRET`: si cambia, hay que registrar la dirección nueva. Los avisos de otros correos se descartan.
 
 ## Bajas
 Cada correo lleva un enlace firmado a `/mailing/baja` y las cabeceras de baja con un clic (`POST /api/v1/mailing-baja`).
@@ -33,7 +38,7 @@ Las bajas quedan en `arm_app.mailing_bajas`. Los correos de cuenta, entradas y p
 La lista es propia de Ecosistema: el mailing de AR School tiene la suya.
 
 ## Puesta en marcha
-1. Aplicar `supabase/migrations/20261224120000_mailing.sql` y `20261224200000_mailing_clics.sql`.
+1. Aplicar `supabase/migrations/20261224120000_mailing.sql` `20261224200000_mailing_clics.sql` y `20261224210000_mailing_entregas.sql`.
 2. Cargar los contactos (los archivos tienen datos personales y no van al repositorio):
    `node backend/scripts/mailing-cargar-contactos.cjs "<carpeta con gp_parte_*.sql y wix_parte_*.sql>"` cuenta;
    con `--aplicar` guarda en la base de `DATABASE_URL`. Se puede repetir: actualiza los existentes.

@@ -84,6 +84,36 @@ export function armarCorreo(html: string, d: Destinatario, origin: string, secre
   };
 }
 
+const firmaAvisos = (secreto: string) => createHmac('sha256', secreto).update('mailing-avisos').digest('base64url').slice(0, 40);
+/** Dirección privada que se registra en Resend (Webhooks) para recibir entregas y rebotes. */
+export const urlAvisos = (origin: string, secreto: string) => `${origin}/api/v1/mailing-avisos?t=${firmaAvisos(secreto)}`;
+export function avisoAutorizado(secreto: string, token: unknown): boolean {
+  if (typeof token !== 'string') return false;
+  const esperado = Buffer.from(firmaAvisos(secreto)), dado = Buffer.from(token);
+  return esperado.length === dado.length && timingSafeEqual(esperado, dado);
+}
+
+export type Entrega = { resendId: string; para: string; estado: 'demorado' | 'entregado' | 'bloqueado' | 'rebotado' | 'spam'; motivo: string | null };
+const MOTIVOS: Record<string, string> = { NoEmail: 'La dirección no existe', MailboxFull: 'Casilla llena', MessageTooLarge: 'Correo demasiado pesado', ContentRejected: 'El servidor rechazó el contenido' };
+
+/** Traduce un aviso de Resend. Null si no trata sobre la entrega de un correo. */
+export function leerAviso(aviso: any): Entrega | null {
+  const d = aviso?.data, resendId = d?.email_id;
+  if (typeof resendId !== 'string' || !resendId || resendId.length > 100) return null;
+  const para = String(Array.isArray(d.to) ? d.to[0] ?? '' : '').trim().toLowerCase();
+  const base = { resendId, para, motivo: null };
+  const texto = (v: unknown) => (typeof v === 'string' && v.trim() ? v.replace(/\s+/g, ' ').trim().slice(0, 300) : null);
+  switch (aviso.type) {
+    case 'email.delivered': return { ...base, estado: 'entregado' };
+    case 'email.delivery_delayed': return { ...base, estado: 'demorado' };
+    case 'email.complained': return { ...base, estado: 'spam', motivo: 'Lo marcó como spam' };
+    case 'email.bounced': return { ...base, estado: 'rebotado', motivo: MOTIVOS[d.bounce?.subType] ?? texto(d.bounce?.message) ?? 'Rebotó' };
+    case 'email.suppressed': return { ...base, estado: 'bloqueado', motivo: 'Resend no lo envió: ya había rebotado o reclamado antes' };
+    case 'email.failed': return { ...base, estado: 'bloqueado', motivo: texto(d.failed?.reason) ?? 'Resend no pudo enviarlo' };
+    default: return null;
+  }
+}
+
 /** Clave de idempotencia de un grupo: mismas personas, misma clave; un reintento no llega dos veces. */
 export const claveGrupo = (campanaId: string, ids: (number | string)[]) =>
   `mailing/${campanaId}/${createHash('sha256').update(ids.join(',')).digest('hex').slice(0, 32)}`;

@@ -8,6 +8,7 @@ import { useAuthStore } from '@/lib/store/auth.store';
 import { useRequirePermission } from '@/hooks/useRequirePermission';
 import { camposDe, completar, enlaceValido, imagenesPendientes, leerSeleccion, nombreImagen, publicarImagenes } from './mailing-archivos';
 import { AvanceMailing } from './AvanceMailing';
+import { ConexionRebotes } from './ConexionRebotes';
 import m from './mailing.module.css';
 
 type Audiencia = { wix: string[]; gp: string[]; paises: string[] };
@@ -155,6 +156,8 @@ function Mailing() {
       <header className={m.header}><div className={m.eyebrow}>ARM Global · Comunidad</div><h1>Mailing</h1><p className={m.muted}>Correos masivos a los contactos de Wix y Grupos Pequeños. Cada correo lleva su enlace para dejar de recibirlos.</p></header>
       {conteo.isError && <p className={m.error} role="alert">{apiErrorMessage(conteo.error, 'No se pudieron contar los contactos.')} <button type="button" className={m.enlace} onClick={() => void conteo.refetch()}>Reintentar</button></p>}
       {conteo.data?.cargados === false && <p className={m.aviso}>Todavía no hay contactos cargados. Cuando se importen los de Wix y Grupos Pequeños aparecerán aquí.</p>}
+
+      <ConexionRebotes />
 
       <div className={m.two}>
         <section className={m.card} aria-labelledby="ml-correo">

@@ -88,9 +88,11 @@ for (const width of [393, 1280]) {
     const calls = await api(page, ({ path, query }) => {
       if (path === '/mailing/audiencia') return conteo;
       if (path === '/mailing/campanas') return [{ id: 'c1', asunto: 'Feliz Navidad', remitente: 'ARM Global', audiencia: {}, total: 1000, enviados: 600, fallidos: 10, omitidos: 5, clics: 90, estado: 'enviando', createdAt: '2026-12-24T23:00:00Z', creadoPor: null }];
-      if (path === '/mailing/campanas/c1/avance') return { id: 'c1', asunto: 'Feliz Navidad', estado: 'enviando', total: 1000, enviados: 600, fallidos: 10, omitidos: 5, pendientes: 385, clics: 90, enlaces: [{ url: 'https://youtu.be/abc123', personas: 85, veces: 120 }, { url: 'https://www.instagram.com/armglobal_', personas: 9, veces: 9 }] };
+      if (path === '/mailing/rebotes') return { url: 'https://example.com/api/v1/mailing-avisos?t=firma', ultimoAviso: '2026-12-24T23:00:00Z' };
+      if (path === '/mailing/campanas/c1/avance') return { entregados: 500, rebotados: 40, spam: 1, bloqueados: 2, id: 'c1', asunto: 'Feliz Navidad', estado: 'enviando', total: 1000, enviados: 600, fallidos: 10, omitidos: 5, pendientes: 385, clics: 90, enlaces: [{ url: 'https://youtu.be/abc123', personas: 85, veces: 120 }, { url: 'https://www.instagram.com/armglobal_', personas: 9, veces: 9 }] };
       if (path === '/mailing/campanas/c1/personas') {
         if (query.get('q')) return { personas: [persona(77)], hayMas: false };
+        if (query.get('ver') === 'rebotado') return { personas: [{ ...persona(3), veces: null, ultimoClic: null, enlaces: [], entrega: 'rebotado', error: 'La dirección no existe' }], hayMas: false };
         if (query.get('ver') !== 'clic') return { personas: [], hayMas: false };
         const desde = Number(query.get('desde'));
         return { personas: Array.from({ length: desde ? 40 : 50 }, (_, i) => persona(desde + i + 1)), hayMas: !desde };
@@ -104,6 +106,8 @@ for (const width of [393, 1280]) {
     await expect(panel).toContainText('615 de 1.000 correos procesados');
     await expect(panel.getByRole('img')).toHaveAccessibleName('600 enviados, 10 con error, 5 de baja y 385 por enviar');
     await expect(panel).toContainText('90 15%');
+    await expect(page.getByText('Rebotes conectados con Resend.')).toBeVisible();
+    await expect(panel.getByRole('alert')).toContainText('Rebota el 7,4%');
     await expect(panel).toContainText('85 personas');
     const personas = panel.getByRole('list', { name: 'Personas' }).getByRole('listitem');
     await expect(personas).toHaveCount(50);
@@ -114,11 +118,28 @@ for (const width of [393, 1280]) {
     await panel.getByLabel('Buscar por nombre o correo').fill('77');
     await expect(personas).toHaveCount(1);
     await panel.getByLabel('Buscar por nombre o correo').fill('');
+    await panel.getByRole('button', { name: /No llegaron/ }).click();
+    await expect(personas).toContainText('La dirección no existe');
     await panel.getByRole('button', { name: /Con error/ }).click();
     await expect(panel).toContainText('No hay personas en este grupo.');
     expect(calls.some((c) => c.path.endsWith('/personas') && c.query.get('ver') === 'fallido')).toBe(true);
   });
 }
+
+test('mailing: explica cómo conectar los rebotes y confirma cuando funciona', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 900 });
+  await login(page, ['mailing:send']);
+  let conectado = false;
+  await api(page, ({ path }) => (path === '/mailing/audiencia' ? conteo : path === '/mailing/rebotes' ? { url: 'https://example.com/api/v1/mailing-avisos?t=firma', ultimoAviso: conectado ? '2026-12-24T23:00:00Z' : null } : []));
+  await page.goto('/dashboard/mailing');
+  const caja = page.getByRole('region', { name: 'Conecta los rebotes (una sola vez)' });
+  await expect(caja.getByLabel('Dirección para Resend')).toHaveValue('https://example.com/api/v1/mailing-avisos?t=firma');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await caja.screenshot({ path: 'test-results/mailing-rebotes.png' });
+  conectado = true;
+  await expect(page.getByText('Rebotes conectados con Resend.')).toBeVisible({ timeout: 12000 });
+  await expect(caja).toHaveCount(0);
+});
 
 test('mailing: sin permiso no se ve el menú ni la página', async ({ page }) => {
   await login(page, ['content:view']);

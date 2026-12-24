@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ResendMailerService } from '../auth/resend-mailer.service';
-import { armarCorreo, bajaValida, claveGrupo, clicValido, datoPendiente, esRobot, enlacesBaja, errorHtml } from './mailing.rules';
+import { armarCorreo, avisoAutorizado, bajaValida, claveGrupo, clicValido, datoPendiente, esRobot, leerAviso, urlAvisos, enlacesBaja, errorHtml } from './mailing.rules';
 import { MailingService } from './mailing.service';
 
 const SECRETO = 's'.repeat(40);
@@ -63,6 +63,22 @@ describe('Mailing: armado del correo', () => {
     expect(db.query).toHaveBeenCalledTimes(1);
     await expect(svc.clic(d, 'https://malo.example', t, 'Mozilla/5.0')).rejects.toThrow(/no es válido/);
     expect([esRobot(undefined), esRobot('Mozilla/5.0 (Linux; Android 14) Chrome/120')]).toEqual([true, false]);
+  });
+  it('lee los avisos de Resend y exige la firma de la dirección', async () => {
+    const aviso = (type: string, extra = {}) => ({ type, created_at: '2026-12-24T23:00:00Z', data: { email_id: 'r1', to: ['Ana@Example.invalid'], subject: 'x', ...extra } });
+    expect(leerAviso(aviso('email.delivered'))).toEqual({ resendId: 'r1', para: 'ana@example.invalid', estado: 'entregado', motivo: null });
+    expect(leerAviso(aviso('email.bounced', { bounce: { type: 'Permanent', subType: 'NoEmail', message: 'm' } }))).toMatchObject({ estado: 'rebotado', motivo: 'La dirección no existe' });
+    expect(leerAviso(aviso('email.bounced', { bounce: { type: 'Transient', subType: 'General', message: 'Mailbox  busy' } }))!.motivo).toBe('Mailbox busy');
+    expect(leerAviso(aviso('email.bounced'))!.motivo).toBe('Rebotó');
+    expect(leerAviso(aviso('email.complained'))!.estado).toBe('spam');
+    expect(leerAviso(aviso('email.suppressed'))!.estado).toBe('bloqueado');
+    expect([leerAviso(aviso('email.opened')), leerAviso(null), leerAviso({ type: 'email.bounced', data: {} })]).toEqual([null, null, null]);
+    const t = new URL(urlAvisos('https://example.com', SECRETO)).searchParams.get('t');
+    expect([avisoAutorizado(SECRETO, t), avisoAutorizado('otro', t), avisoAutorizado(SECRETO, undefined)]).toEqual([true, false, false]);
+    const db = { query: vi.fn(async () => ({ rows: [] })) };
+    const svc = new MailingService(db as any, {} as any, config as any);
+    await expect(svc.aviso('x', aviso('email.bounced'))).rejects.toThrow();
+    expect(db.query).not.toHaveBeenCalled();
   });
   it('usa la misma clave para el mismo grupo', () => {
     expect(claveGrupo('c', [1, 2])).toBe(claveGrupo('c', ['1', '2']));

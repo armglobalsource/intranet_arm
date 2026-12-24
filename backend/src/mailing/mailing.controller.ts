@@ -15,6 +15,7 @@ export class MailingController {
   constructor(private readonly mailing: MailingService) {}
 
   @Get('campanas') campanas() { return this.mailing.campanas(); }
+  @Get('rebotes') @SkipThrottle() rebotes() { return this.mailing.conexion(); }
   @Get('campanas/:id/avance') @SkipThrottle()
   avance(@Param('id', ParseUUIDPipe) id: string) { return this.mailing.avance(id); }
   @Get('campanas/:id/personas')
@@ -52,4 +53,12 @@ export class MailingClicController {
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.redirect(302, destino);
   }
+}
+
+/** Público: Resend avisa aquí entregas y rebotes. La dirección lleva una firma que solo conoce quien la registró. */
+@Controller('mailing-avisos')
+export class MailingAvisosController {
+  constructor(private readonly mailing: MailingService) {}
+  @Public() @SkipThrottle() @Post() @HttpCode(200)
+  aviso(@Query('t') t: string, @Body() body: any) { return this.mailing.aviso(t, body); }
 }

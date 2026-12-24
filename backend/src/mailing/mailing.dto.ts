@@ -9,7 +9,7 @@ export class AudienciaDto {
 }
 
 /** Qué personas de un envío mostrar. */
-export const VISTAS = ['clic', 'sin-clic', 'enviado', 'fallido', 'pendiente', 'omitido'] as const;
+export const VISTAS = ['clic', 'sin-clic', 'enviado', 'entregado', 'rebotado', 'fallido', 'pendiente', 'omitido'] as const;
 export class PersonasDto {
   @IsIn(VISTAS) ver: (typeof VISTAS)[number];
   @IsOptional() @IsString() @MaxLength(100) q?: string;

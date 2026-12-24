@@ -1,10 +1,10 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { CampaignMail, ResendMailerService } from '../auth/resend-mailer.service';
 import { DatabaseService } from '../common/database/database.service';
 import { CrearCampanaDto, PersonasDto, PruebaDto } from './mailing.dto';
-import { armarCorreo, Audiencia, audienciaSql, bajaValida, claveGrupo, clicValido, datoPendiente, Destinatario, errorHtml, esRobot, POR_TANDA, SIN_PAIS } from './mailing.rules';
+import { armarCorreo, Audiencia, audienciaSql, avisoAutorizado, bajaValida, claveGrupo, clicValido, datoPendiente, Destinatario, errorHtml, esRobot, leerAviso, POR_TANDA, SIN_PAIS, urlAvisos } from './mailing.rules';
 
 const SIN_BAJA = `NOT EXISTS (SELECT 1 FROM arm_app.mailing_bajas b WHERE b.email = m.email)`;
 /** Si un lote reservado no se confirmó en este tiempo, el envío se cortó y se puede reintentar. */
@@ -229,8 +229,10 @@ export class MailingService {
             FROM arm_app.mailing_campanas c
             CROSS JOIN LATERAL (SELECT count(*) FILTER (WHERE d.estado = 'enviado')::int AS enviados, count(*) FILTER (WHERE d.estado = 'fallido')::int AS fallidos,
                 count(*) FILTER (WHERE d.estado = 'omitido')::int AS omitidos, count(*) FILTER (WHERE d.estado IN ('pendiente','enviando'))::int AS pendientes,
+                count(*) FILTER (WHERE e.estado = 'entregado')::int AS entregados, count(*) FILTER (WHERE e.estado = 'rebotado')::int AS rebotados,
+                count(*) FILTER (WHERE e.estado = 'bloqueado')::int AS bloqueados, count(*) FILTER (WHERE e.estado = 'spam')::int AS spam,
                 max(d.enviado_at) AS "ultimoEnvio"
-              FROM arm_app.mailing_destinatarios d WHERE d.campana_id = c.id) r
+              FROM arm_app.mailing_destinatarios d LEFT JOIN arm_app.mailing_entregas e ON e.resend_id = d.resend_id WHERE d.campana_id = c.id) r
            WHERE c.id = $1`, [id]),
         this.db.query(`SELECT k.url, count(*)::int AS personas, sum(k.veces)::int AS veces
             FROM arm_app.mailing_clics k JOIN arm_app.mailing_destinatarios d ON d.id = k.destinatario_id
@@ -245,19 +247,46 @@ export class MailingService {
   personas(id: string, dto: PersonasDto) {
     const FILTROS: Record<PersonasDto['ver'], string> = {
       clic: 'k.veces IS NOT NULL', 'sin-clic': `d.estado = 'enviado' AND k.veces IS NULL`, enviado: `d.estado = 'enviado'`,
+      entregado: `e.estado = 'entregado'`, rebotado: `e.estado IN ('rebotado','bloqueado','spam')`,
       fallido: `d.estado = 'fallido'`, pendiente: `d.estado IN ('pendiente','enviando')`, omitido: `d.estado = 'omitido'`,
     };
     const q = (dto.q ?? '').trim().replace(/[\\%_]/g, '\\$&');
     return this.conTablas(async () => {
       const { rows } = await this.db.query(
-        `SELECT d.id, d.email, d.nombre, d.estado, d.enviado_at AS "enviadoAt", d.error, k.veces, k.ultimo AS "ultimoClic", coalesce(k.enlaces, '{}') AS enlaces
+        `SELECT d.id, d.email, d.nombre, d.estado, d.enviado_at AS "enviadoAt", coalesce(e.motivo, d.error) AS error, e.estado AS entrega, k.veces, k.ultimo AS "ultimoClic", coalesce(k.enlaces, '{}') AS enlaces
            FROM arm_app.mailing_destinatarios d
            LEFT JOIN (SELECT x.destinatario_id, sum(x.veces)::int AS veces, max(x.ultimo_at) AS ultimo, array_agg(x.url ORDER BY x.ultimo_at DESC) AS enlaces
                         FROM arm_app.mailing_clics x JOIN arm_app.mailing_destinatarios y ON y.id = x.destinatario_id WHERE y.campana_id = $1 GROUP BY 1) k ON k.destinatario_id = d.id
+           LEFT JOIN arm_app.mailing_entregas e ON e.resend_id = d.resend_id
           WHERE d.campana_id = $1 AND ${FILTROS[dto.ver]} AND ($2 = '' OR d.email ILIKE '%' || $2 || '%' OR d.nombre ILIKE '%' || $2 || '%')
           ORDER BY k.ultimo DESC NULLS LAST, d.id LIMIT 51 OFFSET $3`, [id, q, dto.desde ?? 0]);
       return { personas: rows.slice(0, 50), hayMas: rows.length > 50 };
     });
+  }
+
+  /** Dirección para registrar en Resend y cuándo llegó el último aviso. */
+  conexion() {
+    const { origin, secreto } = this.enlace();
+    return this.conTablas(async () => ({
+      url: urlAvisos(origin, secreto),
+      ultimoAviso: (await this.db.query(`SELECT ultimo_aviso_at AS f FROM arm_app.mailing_conexion`)).rows[0]?.f ?? null,
+    }));
+  }
+
+  /** Aviso de Resend. Solo se guardan los de correos del mailing; llegan desordenados y manda el más grave. */
+  async aviso(token: unknown, body: unknown) {
+    if (!avisoAutorizado(this.enlace().secreto, token)) throw new ForbiddenException();
+    await this.db.query(`INSERT INTO arm_app.mailing_conexion AS c (id) VALUES (true) ON CONFLICT (id) DO UPDATE SET ultimo_aviso_at = now() WHERE c.ultimo_aviso_at < now() - interval '1 minute'`);
+    const e = leerAviso(body);
+    if (!e) return { ok: true };
+    const orden = (campo: string) => `array_position(ARRAY['demorado','entregado','bloqueado','rebotado','spam'], ${campo})`;
+    await this.db.query(
+      `INSERT INTO arm_app.mailing_entregas AS g (resend_id, estado, motivo)
+       SELECT $1, $2, $3 WHERE EXISTS (SELECT 1 FROM arm_app.mailing_destinatarios WHERE resend_id = $1)
+                            OR EXISTS (SELECT 1 FROM arm_app.mailing_destinatarios WHERE email = $4 AND estado = 'enviando')
+       ON CONFLICT (resend_id) DO UPDATE SET estado = excluded.estado, motivo = excluded.motivo, actualizado_at = now()
+        WHERE ${orden('excluded.estado')} > ${orden('g.estado')}`, [e.resendId, e.estado, e.motivo, e.para]);
+    return { ok: true };
   }
 
   /** Destino de un enlace del correo. Si el registro falla o demora, la persona igual llega. */

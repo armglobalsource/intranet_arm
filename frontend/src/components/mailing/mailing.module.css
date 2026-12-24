@@ -22,7 +22,8 @@
 .subir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .subir:focus-within { outline: 3px solid #e17b5f; outline-offset: 2px; }
 .ayuda { margin: 8px 0 14px; font-size: 13px; line-height: 1.5; color: #6f665f; }
-.field .malo { color: #8b2d1c; }
+
+.field .malo, .personas .malo { color: #8b2d1c; }
 .previa { display: flex; flex-direction: column; }
 .previa .vista, .previa .vistaVacia { flex: 1 0 auto; }
 .vista, .vistaVacia { width: 100%; height: 640px; border: 1px solid #e4ddd5; border-radius: 12px; background: #fff; }
@@ -79,7 +80,7 @@
 .barra [data-tipo=enviado] { background: #2c8a5b; }
 .barra [data-tipo=fallido] { background: #b93a24; }
 .barra [data-tipo=omitido] { background: #9a8f85; }
-.cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 20px; }
+.cifras { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 16px 0 20px; }
 .cifras div { padding: 12px 14px; border: 1px solid #e4ddd5; border-top: 4px solid #ece5dd; border-radius: 10px; }
 .cifras [data-tipo=enviado] { border-top-color: #2c8a5b; }
 .cifras [data-tipo=clic] { border-top-color: #2d6fb0; }
@@ -102,12 +103,20 @@
 .personas li > div { display: grid; gap: 2px; align-content: start; min-width: 0; overflow-wrap: anywhere; }
 .personas b { font-size: 14px; color: #1d1d1b; }
 
+.conectado { display: flex; align-items: center; gap: 8px; margin: -8px 0 16px; font-size: 13px; color: #1f6b45; }
+.pasos { margin: 14px 0 0; padding-left: 20px; list-style: decimal; display: grid; gap: 12px; font-size: 14px; line-height: 1.55; }
+.pasos a { color: #96523f; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.pasos code { font-size: 12px; overflow-wrap: anywhere; }
+.copiar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.copiar input { flex: 1 1 240px; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid #d8cfc6; border-radius: 10px; font-size: 13px; background: #f6f1ec; }
+
 .publica { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: #f6f1ec; color: #353331; }
 .tarjetaPublica { width: 100%; max-width: 460px; background: #fff; border: 1px solid #e4ddd5; border-radius: 18px; padding: 32px 28px; }
 .tarjetaPublica h1 { margin: 26px 0 10px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; color: #1d1d1b; }
 .tarjetaPublica p { margin: 0 0 20px; font-size: 15px; line-height: 1.6; }
 .tarjetaPublica .primary { width: 100%; }
 
+@media (max-width: 1100px) { .cifras { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 850px) { .two { grid-template-columns: minmax(0, 1fr); } .card .two { gap: 0; } }
 @media (max-width: 600px) {
   .header h1 { font-size: 26px; }
