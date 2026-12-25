@@ -86,11 +86,12 @@ for (const width of [393, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await login(page, ['mailing:send']);
     const persona = (i: number) => ({ id: String(i), email: `p${i}@example.invalid`, nombre: `Persona ${i}`, estado: 'enviado', enviadoAt: '2026-12-24T23:10:00Z', error: null, veces: 2, ultimoClic: '2026-12-24T23:30:00Z', enlaces: ['https://youtu.be/abc123'] });
+    let clics = 90;
     const calls = await api(page, ({ path, query }) => {
       if (path === '/mailing/audiencia') return conteo;
-      if (path === '/mailing/campanas') return [{ id: 'c1', asunto: 'Feliz Navidad', remitente: 'ARM Global', audiencia: {}, total: 1000, enviados: 600, fallidos: 10, omitidos: 5, clics: 90, estado: 'enviando', createdAt: '2026-12-24T23:00:00Z', creadoPor: null }];
+      if (path === '/mailing/campanas') return [{ id: 'c1', asunto: 'Feliz Navidad', remitente: 'ARM Global', audiencia: {}, total: 1000, enviados: 600, fallidos: 10, omitidos: 5, clics, estado: 'enviando', createdAt: '2026-12-24T23:00:00Z', creadoPor: null }];
       if (path === '/mailing/rebotes') return { url: 'https://example.com/api/v1/mailing-avisos?t=firma', ultimoAviso: '2026-12-24T23:00:00Z' };
-      if (path === '/mailing/campanas/c1/avance') return { entregados: 500, rebotados: 40, spam: 1, bloqueados: 2, id: 'c1', asunto: 'Feliz Navidad', estado: 'enviando', total: 1000, enviados: 600, fallidos: 10, omitidos: 5, pendientes: 385, clics: 90, enlaces: [{ url: 'https://youtu.be/abc123', personas: 85, veces: 120 }, { url: 'https://www.instagram.com/armglobal_', personas: 9, veces: 9 }] };
+      if (path === '/mailing/campanas/c1/avance') return { entregados: 500, rebotados: 40, spam: 1, bloqueados: 2, id: 'c1', asunto: 'Feliz Navidad', estado: 'enviando', total: 1000, enviados: 600, fallidos: 10, omitidos: 5, pendientes: 385, clics, enlaces: [{ url: 'https://youtu.be/abc123', personas: 85, veces: 120 }, { url: 'https://www.instagram.com/armglobal_', personas: 9, veces: 9 }] };
       if (path === '/mailing/campanas/c1/personas') {
         if (query.get('q')) return { personas: [persona(77)], hayMas: false };
         if (query.get('ver') === 'rebotado') return { personas: [{ ...persona(3), veces: null, ultimoClic: null, enlaces: [], entrega: 'rebotado', error: 'La dirección no existe' }], hayMas: false };
@@ -114,6 +115,12 @@ for (const width of [393, 1280]) {
     await expect(personas).toHaveCount(50);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await panel.screenshot({ path: `test-results/mailing-avance-${width}.png` });
+    clics = 120;
+    await panel.getByRole('button', { name: 'Actualizar' }).click();
+    await expect(panel).toContainText('120 20%', { timeout: 4000 });
+    await expect(page.getByText('120 hicieron clic')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Actualizar' })).toBeEnabled();
+    await expect(panel).toContainText(/Datos de las \d/);
     await panel.getByRole('button', { name: 'Ver más' }).click();
     await expect(personas).toHaveCount(90);
     await panel.getByLabel('Buscar por nombre o correo').fill('77');

@@ -73,6 +73,10 @@
 .cabecera h2 { overflow-wrap: anywhere; min-width: 0; }
 .cerrar { display: grid; place-items: center; width: 44px; height: 44px; margin: -12px -12px 0 0; border-radius: 10px; color: #6f665f; cursor: pointer; flex-shrink: 0; }
 .cerrar:hover { background: #f6f1ec; }
+.actualizar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; font-size: 13px; color: #6f665f; font-variant-numeric: tabular-nums; }
+.girando { animation: girar 1s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .girando { animation: none; } }
 .avanceTitulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; font-size: 14px; color: #6f665f; font-variant-numeric: tabular-nums; }
 .avanceTitulo strong { font-size: 34px; line-height: 1.1; letter-spacing: -.03em; color: #1d1d1b; }
 .barra { display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: #ece5dd; }
