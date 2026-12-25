@@ -103,7 +103,6 @@ for (const width of [393, 1280]) {
     });
     await page.goto('/dashboard/mailing');
     await expect(page.getByText('90 hicieron clic')).toBeVisible();
-    await page.getByRole('button', { name: 'Ver avance' }).click();
     const panel = page.getByRole('region', { name: 'Avance: Feliz Navidad' });
     await expect(panel).toContainText('615 de 1.000 correos procesados');
     await expect(panel.getByRole('img')).toHaveAccessibleName('600 enviados, 10 con error, 5 de baja y 385 por enviar');
@@ -131,6 +130,50 @@ for (const width of [393, 1280]) {
     await panel.getByRole('button', { name: /Con error/ }).click();
     await expect(panel).toContainText('No hay personas en este grupo.');
     expect(calls.some((c) => c.path.endsWith('/personas') && c.query.get('ver') === 'fallido')).toBe(true);
+  });
+}
+
+for (const width of [393, 1280]) {
+  test(`mailing ${width}px: al elegir un envío el panel muestra sus resultados`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await login(page, ['mailing:send']);
+    const base = { asunto: 'Feliz Navidad ARM Global', remitente: 'ARM Global', fallidos: 0, omitidos: 0, estado: 'enviada', creadoPor: 'Equipo Comunicaciones' };
+    const envios = [
+      { ...base, id: 'c2', audiencia: { etiqueta: 'Staff @armglobal.org' }, total: 50, enviados: 50, entregados: 30, rebotados: 20, clics: 3, createdAt: '2026-12-24T23:49:00Z' },
+      { ...base, id: 'c1', audiencia: { wix: ['contactos'], gp: ['lider'], paises: ['Chile', 'Perú', 'Uruguay', 'España'] }, total: 1000, enviados: 1000, entregados: 900, rebotados: 1, clics: 62, createdAt: '2026-12-24T23:31:00Z' },
+      ...Array.from({ length: 6 }, (_, i) => ({ ...base, id: `v${i}`, asunto: `Antiguo ${i}`, audiencia: {}, total: 10, enviados: 10, createdAt: '2026-11-01T12:00:00Z' })),
+    ];
+    await api(page, ({ path }) => {
+      if (path === '/mailing/audiencia') return conteo;
+      if (path === '/mailing/rebotes') return { url: 'https://example.com/x', ultimoAviso: '2026-12-24T23:00:00Z' };
+      if (path === '/mailing/campanas') return envios;
+      const e = envios.find((x) => path === `/mailing/campanas/${x.id}/avance`);
+      if (e) return { ...e, pendientes: 0, bloqueados: 0, spam: 0, enlaces: [] };
+      return path.endsWith('/personas') ? { personas: [], hayMas: false } : [];
+    });
+    await page.goto('/dashboard/mailing');
+    const lista = page.getByRole('region', { name: 'Historial' }), panel = page.getByRole('region', { name: /^Avance/ });
+    const staff = lista.getByRole('button', { name: /Staff @armglobal\.org/ }), masivo = lista.getByRole('button', { name: /Wix y Grupos Pequeños · 4 países/ });
+    // Parte mostrando el último.
+    await expect(staff).toHaveAttribute('aria-pressed', 'true');
+    await expect(staff).toContainText('30 entregados · 20 rebotes · 3 hicieron clic');
+    await expect(panel).toContainText('Staff @armglobal.org');
+    await expect(panel).toContainText('50 de 50 correos procesados');
+    await masivo.click();
+    await expect(masivo).toHaveAttribute('aria-pressed', 'true');
+    await expect(staff).toHaveAttribute('aria-pressed', 'false');
+    await expect(masivo).toContainText('900 entregados · 1 rebote · 62 hicieron clic');
+    await expect(panel).toContainText('1.000 de 1.000 correos procesados');
+    await expect(panel).toContainText('Wix y Grupos Pequeños · 4 países');
+    await expect(panel).not.toContainText('Staff');
+    await expect(panel.getByRole('heading', { name: /^Avance/ })).toBeInViewport();
+    // En el celular el panel sube hasta quedar bajo la barra superior.
+    if (width < 1100) await expect.poll(async () => (await panel.boundingBox())!.y).toBeLessThan(120);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: `test-results/mailing-historial-${width}.png` });
+    await expect(lista.getByRole('listitem')).toHaveCount(6);
+    await lista.getByRole('button', { name: 'Ver los 8 envíos' }).click();
+    await expect(lista.getByRole('listitem')).toHaveCount(8);
   });
 }
 

@@ -2,7 +2,7 @@
 // Avance de un envío: cuántos correos salieron, quién hizo clic y en qué enlace. Se actualiza solo.
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RefreshCw, X } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { api, apiErrorMessage } from '@/lib/api';
 import m from './mailing.module.css';
 
@@ -19,7 +19,7 @@ const corta = (url: string) => { const u = url.replace(/^https?:\/\/(www\.)?/i, 
 function exigir<T>(dato: T, lista: unknown): T { if (!Array.isArray(lista)) throw new Error('Respuesta inesperada'); return dato; }
 const hora = (f: string) => new Date(f).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-export function AvanceMailing({ id, enviando, alCerrar }: { id: string; enviando: boolean; alCerrar: () => void }) {
+export function AvanceMailing({ id, enviando, detalle }: { id: string; enviando: boolean; detalle: string }) {
   const [ver, setVer] = useState<Ver>('clic');
   const [texto, setTexto] = useState('');
   const [q, setQ] = useState('');
@@ -49,7 +49,7 @@ export function AvanceMailing({ id, enviando, alCerrar }: { id: string; enviando
 
   return (
     <section className={m.card} aria-labelledby="ml-avance">
-      <div className={m.cabecera}><h2 id="ml-avance">Avance{a ? `: ${a.asunto}` : ''}</h2><button type="button" className={m.cerrar} aria-label="Cerrar avance" onClick={alCerrar}><X size={18} aria-hidden="true" /></button></div>
+      <div className={m.cabecera}><h2 id="ml-avance">Avance{a ? `: ${a.asunto}` : ''}</h2>{detalle && <p>{detalle}</p>}</div>
       <div className={m.actualizar}>
         <button type="button" className={m.secondary} disabled={actualizando} onClick={() => void actualizar()}><RefreshCw size={16} aria-hidden="true" className={actualizando ? m.girando : undefined} />{actualizando ? 'Actualizando…' : 'Actualizar'}</button>
         {avance.dataUpdatedAt > 0 && <span>Datos de las {new Date(avance.dataUpdatedAt).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>}

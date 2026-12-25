@@ -22,7 +22,7 @@ dos pestañas abiertas no duplican correos. Resend conserva esa clave 24 horas. 
 esa queda con error.
 
 ## Avance y clics
-«Ver avance» muestra enviados, errores, pendientes y clics, y se actualiza solo. Cada enlace `http(s)` del correo pasa por
+Al pinchar un envío del historial, el panel muestra sus enviados, errores, pendientes y clics, y se actualiza solo. Cada enlace `http(s)` del correo pasa por
 `GET /api/v1/mailing-clic`, con el destino firmado: registra persona, enlace, veces y hora en `arm_app.mailing_clics`
 y redirige. Si el registro falla o tarda más de 1,5 s, igual redirige. Los correos de prueba no se registran.
 «Enviado» significa aceptado por Resend.

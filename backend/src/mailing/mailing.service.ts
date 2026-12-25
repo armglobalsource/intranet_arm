@@ -70,8 +70,9 @@ export class MailingService {
          FROM (SELECT * FROM arm_app.mailing_campanas ORDER BY created_at DESC LIMIT 50) c
          LEFT JOIN arm_app.users u ON u.id = c.creado_por
          CROSS JOIN LATERAL (SELECT count(*) FILTER (WHERE d.estado = 'enviado')::int AS enviados, count(*) FILTER (WHERE d.estado = 'fallido')::int AS fallidos,
-              count(*) FILTER (WHERE d.estado = 'omitido')::int AS omitidos
-            FROM arm_app.mailing_destinatarios d WHERE d.campana_id = c.id) r
+              count(*) FILTER (WHERE d.estado = 'omitido')::int AS omitidos, count(*) FILTER (WHERE e.estado = 'entregado')::int AS entregados,
+              count(*) FILTER (WHERE e.estado = 'rebotado')::int AS rebotados
+            FROM arm_app.mailing_destinatarios d LEFT JOIN arm_app.mailing_entregas e ON e.resend_id = d.resend_id WHERE d.campana_id = c.id) r
         ORDER BY c.created_at DESC`)).rows);
   }
 

@@ -62,17 +62,22 @@
 .ok { background: #e9f4ee; color: #1f6b45; }
 .aviso { background: #fff4dc; color: #5c3f00; }
 
-.historial { list-style: none; margin: 0; padding: 0; }
-.historial li { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 0; border-top: 1px solid #f2ece6; }
-.historial li > div { flex: 1 1 240px; min-width: 0; display: grid; gap: 2px; font-size: 13px; color: #6f665f; }
-.historial b { font-size: 14px; color: #1d1d1b; overflow-wrap: anywhere; }
+/* Lista de envíos a la izquierda y resultados del elegido a la derecha. */
+.resultados { display: grid; grid-template-columns: minmax(280px, 350px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.panel { min-width: 0; scroll-margin-top: 14px; }
+.historial { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; }
+.fila { display: grid; gap: 3px; width: 100%; padding: 12px 14px; border: 1px solid #e4ddd5; border-radius: 10px; background: #fff; font-size: 13px; line-height: 1.45; color: #6f665f; text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
+.fila:hover { background: #faf7f3; }
+.fila[aria-pressed=true] { border-color: #1d1d1b; background: #f6f1ec; box-shadow: inset 0 0 0 1px #1d1d1b; }
+.fila b { font-size: 14px; color: #1d1d1b; overflow-wrap: anywhere; }
+.fila .audiencia { color: #96523f; font-weight: 650; }
+.pendiente { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .badge { padding: 5px 9px; border-radius: 6px; font-size: 12px; font-weight: 650; background: #fff4dc; color: #5c3f00; }
 .badge[data-estado=enviada] { background: #e9f4ee; color: #1f6b45; }
 
-.cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.cabecera h2 { overflow-wrap: anywhere; min-width: 0; }
-.cerrar { display: grid; place-items: center; width: 44px; height: 44px; margin: -12px -12px 0 0; border-radius: 10px; color: #6f665f; cursor: pointer; flex-shrink: 0; }
-.cerrar:hover { background: #f6f1ec; }
+.cabecera { margin-bottom: 14px; }
+.cabecera h2 { margin: 0; overflow-wrap: anywhere; }
+.cabecera p { margin: 3px 0 0; font-size: 13px; color: #6f665f; }
 .actualizar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; font-size: 13px; color: #6f665f; font-variant-numeric: tabular-nums; }
 .girando { animation: girar 1s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
@@ -84,7 +89,7 @@
 .barra [data-tipo=enviado] { background: #2c8a5b; }
 .barra [data-tipo=fallido] { background: #b93a24; }
 .barra [data-tipo=omitido] { background: #9a8f85; }
-.cifras { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 16px 0 20px; }
+.cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 20px; }
 .cifras div { padding: 12px 14px; border: 1px solid #e4ddd5; border-top: 4px solid #ece5dd; border-radius: 10px; }
 .cifras [data-tipo=enviado] { border-top-color: #2c8a5b; }
 .cifras [data-tipo=clic] { border-top-color: #2d6fb0; }
@@ -120,7 +125,9 @@
 .tarjetaPublica p { margin: 0 0 20px; font-size: 15px; line-height: 1.6; }
 .tarjetaPublica .primary { width: 100%; }
 
-@media (max-width: 1100px) { .cifras { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .resultados { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  /* Alto suficiente para que el panel llegue arriba aunque sus datos aún estén cargando. */
+  .panel { min-height: 100dvh; } }
 @media (max-width: 850px) { .two { grid-template-columns: minmax(0, 1fr); } .card .two { gap: 0; } }
 @media (max-width: 600px) {
   .header h1 { font-size: 26px; }

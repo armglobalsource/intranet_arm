@@ -12,8 +12,10 @@ import { ConexionRebotes } from './ConexionRebotes';
 import m from './mailing.module.css';
 
 type Audiencia = { wix: string[]; gp: string[]; paises: string[] };
+/** Los envíos a un grupo especial (el staff, por ejemplo) traen su descripción en «etiqueta». */
+type AudienciaGuardada = Partial<Audiencia> & { etiqueta?: string };
 type Conteo = { total: number; wix: number; gp: number; bajas: number; rebotes?: number; cargados: boolean; paises: { pais: string; total: number }[] };
-type Campana = { id: string; asunto: string; remitente: string; audiencia: Audiencia; total: number; enviados: number; fallidos: number; omitidos: number; clics?: number; estado: 'enviando' | 'detenida' | 'enviada'; createdAt: string; creadoPor: string | null };
+type Campana = { id: string; asunto: string; remitente: string; audiencia: AudienciaGuardada; total: number; enviados: number; fallidos: number; omitidos: number; clics?: number; entregados?: number; rebotados?: number; estado: 'enviando' | 'detenida' | 'enviada'; createdAt: string; creadoPor: string | null };
 type Tanda = { estado: Campana['estado']; enviados: number; fallidos: number; omitidos: number; total: number; pausa: 'espera' | 'cuota' | null };
 type Nota = { tono: 'ok' | 'error'; texto: string };
 
@@ -24,6 +26,15 @@ const GRUPOS = [
 // Peticiones de oración parte sin marcar: esas personas escribieron por algo personal, no por novedades.
 const INICIAL: Audiencia = { wix: ['contactos', 'eventos', 'formularios'], gp: ['participante', 'lider', 'coordinador'], paises: ['Chile'] };
 const ESTADOS = { enviando: 'Incompleto', detenida: 'Detenido', enviada: 'Enviado' };
+/** Envíos que se listan antes de pedir ver todos. */
+const VISIBLES = 6;
+const fecha = (f: string) => new Date(f).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' });
+/** A quién fue un envío, para distinguir los que llevan el mismo asunto. */
+function describir(a: AudienciaGuardada | null | undefined) {
+  if (a?.etiqueta) return a.etiqueta;
+  const grupos = [a?.wix?.length ? 'Wix' : '', a?.gp?.length ? 'Grupos Pequeños' : ''].filter(Boolean).join(' y '), paises = a?.paises ?? [];
+  return [grupos, paises.length > 3 ? `${paises.length} países` : paises.join(', ')].filter(Boolean).join(' · ');
+}
 const n = (v: number) => v.toLocaleString('es-CL');
 const alternar = (lista: string[], v: string) => (lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v]);
 const MAX_HTML = 90_000;
@@ -50,13 +61,23 @@ function Mailing() {
   const [archivo, setArchivo] = useState<Nota | null>(null);
   const [envio, setEnvio] = useState<{ id: string; hechos: number; total: number; fallidos: number; espera: boolean } | null>(null);
   const [abierto, setAbierto] = useState<string | null>(null);
+  const [todos, setTodos] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
   const detener = useRef(false);
   const montado = useRef(true);
   useEffect(() => { montado.current = true; return () => { montado.current = false; }; }, []);
 
   const elegible = audiencia.wix.length + audiencia.gp.length > 0;
   const conteo = useQuery({ queryKey: ['mailing-audiencia', audiencia], enabled: elegible, placeholderData: (previo: Conteo | undefined) => previo, queryFn: async () => (await api.post<Conteo>('/mailing/audiencia', { audiencia })).data });
-  const historial = useQuery({ queryKey: ['mailing-campanas'], queryFn: async () => (await api.get<Campana[]>('/mailing/campanas')).data });
+  const historial = useQuery({ queryKey: ['mailing-campanas'], queryFn: async () => (await api.get<Campana[]>('/mailing/campanas')).data, refetchInterval: 30000 });
+  // Sin elegir ninguno se muestra el último.
+  const elegido = abierto ?? historial.data?.[0]?.id ?? null;
+  const campana = historial.data?.find((c) => c.id === elegido);
+  function elegir(id: string) {
+    setAbierto(id);
+    // En pantallas angostas el panel queda debajo de la lista: hay que llevar a la persona hasta él.
+    if (window.matchMedia('(max-width: 1100px)').matches) requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+  }
   const total = elegible && audiencia.paises.length && !conteo.isPlaceholderData && !conteo.isError ? conteo.data?.total ?? null : null;
   // El país elegido se mantiene visible aunque quede en cero con los filtros actuales.
   const paises = useMemo(() => {
@@ -113,6 +134,7 @@ function Mailing() {
   async function enviarTandas(id: string, totalInicial: number, hechos = 0) {
     detener.current = false;
     setAbierto(id);
+    void qc.invalidateQueries({ queryKey: ['mailing-campanas'] });
     setEnvio({ id, hechos, total: totalInicial, fallidos: 0, espera: false });
     try {
       while (montado.current) {
@@ -229,22 +251,29 @@ function Mailing() {
         )}
       </section>
 
-      {abierto && <AvanceMailing key={abierto} id={abierto} enviando={envio?.id === abierto} alCerrar={() => setAbierto(null)} />}
-
-      <section className={m.card} aria-labelledby="ml-historial">
-        <h2 id="ml-historial">Historial</h2>
-        {historial.isError && <p className={m.error} role="alert">{apiErrorMessage(historial.error, 'No se pudo cargar el historial.')}</p>}
-        {historial.data?.length === 0 && <p className={m.muted}>Aún no se han enviado mailings.</p>}
-        <ul className={m.historial}>{historial.data?.map((c) => (
-          <li key={c.id}>
-            <div><b>{c.asunto}</b><span>{new Date(c.createdAt).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })}{c.creadoPor ? ` · ${c.creadoPor}` : ''}</span>
-              <span>{n(c.enviados)} de {n(c.total)} enviados{c.clics ? ` · ${n(c.clics)} hicieron clic` : ''}{c.fallidos ? ` · ${n(c.fallidos)} con error` : ''}{c.omitidos ? ` · ${n(c.omitidos)} se dieron de baja antes` : ''}</span></div>
-            <span className={m.badge} data-estado={c.estado}>{envio?.id === c.id ? 'Enviando' : ESTADOS[c.estado]}</span>
-            <button type="button" className={m.secondary} aria-expanded={abierto === c.id} onClick={() => setAbierto(abierto === c.id ? null : c.id)}>{abierto === c.id ? 'Ocultar avance' : 'Ver avance'}</button>
-            {c.estado !== 'enviada' && !envio && <button type="button" className={m.secondary} onClick={() => void retomar(c)}>Retomar envío</button>}
-          </li>
-        ))}</ul>
-      </section>
+      <div className={m.resultados}>
+        <section className={m.card} aria-labelledby="ml-historial">
+          <h2 id="ml-historial">Historial</h2>
+          {historial.isError && <p className={m.error} role="alert">{apiErrorMessage(historial.error, 'No se pudo cargar el historial.')}</p>}
+          {historial.data?.length === 0 && <p className={m.muted}>Aún no se han enviado mailings.</p>}
+          {!!historial.data?.length && <p className={m.ayuda}>Elige un envío para ver cómo le fue.</p>}
+          <ul className={m.historial}>{historial.data?.slice(0, todos ? undefined : VISIBLES).map((c) => (
+            <li key={c.id}>
+              <button type="button" className={m.fila} aria-pressed={elegido === c.id} onClick={() => elegir(c.id)}>
+                <b>{c.asunto}</b>
+                {describir(c.audiencia) && <span className={m.audiencia}>{describir(c.audiencia)}</span>}
+                <span>{fecha(c.createdAt)}{c.creadoPor ? ` · ${c.creadoPor}` : ''}</span>
+                <span>{n(c.enviados)} de {n(c.total)} enviados{c.fallidos ? ` · ${n(c.fallidos)} con error` : ''}{c.omitidos ? ` · ${n(c.omitidos)} se dieron de baja antes` : ''}</span>
+                <span>{n(c.entregados ?? 0)} entregados · {n(c.rebotados ?? 0)} {c.rebotados === 1 ? 'rebote' : 'rebotes'} · {n(c.clics ?? 0)} hicieron clic</span>
+              </button>
+              {(c.estado !== 'enviada' || envio?.id === c.id) && <div className={m.pendiente}><span className={m.badge} data-estado={c.estado}>{envio?.id === c.id ? 'Enviando' : ESTADOS[c.estado]}</span>
+                {!envio && <button type="button" className={m.secondary} onClick={() => void retomar(c)}>Retomar envío</button>}</div>}
+            </li>
+          ))}</ul>
+          {(historial.data?.length ?? 0) > VISIBLES && <button type="button" className={m.enlace} onClick={() => setTodos(!todos)}>{todos ? 'Ver solo los últimos' : `Ver los ${n(historial.data!.length)} envíos`}</button>}
+        </section>
+        {elegido && <div ref={panel} className={m.panel}><AvanceMailing key={elegido} id={elegido} enviando={envio?.id === elegido} detalle={campana ? [describir(campana.audiencia), fecha(campana.createdAt)].filter(Boolean).join(' · ') : ''} /></div>}
+      </div>
     </div>
   );
 }
