@@ -7,6 +7,9 @@ import { CrearCampanaDto, Personas, PruebaDto } from './mailing.dto';
 import { armarCorreo, Audiencia, audienciaSql, avisoAutorizado, bajaValida, claveGrupo, clicValido, datoPendiente, Destinatario, errorHtml, esRobot, leerAviso, POR_TANDA, SIN_PAIS, urlAvisos } from './mailing.rules';
 
 const SIN_BAJA = `NOT EXISTS (SELECT 1 FROM arm_app.mailing_bajas b WHERE b.email = m.email)`;
+/** Direcciones que rebotaron, que Resend bloqueó o que marcaron spam en cualquier mailing: no se les vuelve a escribir. */
+const SIN_REBOTE = `m.email NOT IN (SELECT r.email FROM arm_app.mailing_destinatarios r JOIN arm_app.mailing_entregas e ON e.resend_id = r.resend_id WHERE e.estado IN ('rebotado','bloqueado','spam'))`;
+const RECIBE = `${SIN_BAJA} AND ${SIN_REBOTE}`;
 /** Si un lote reservado no se confirmó en este tiempo, el envío se cortó y se puede reintentar. */
 const LOTE_VENCIDO = `interval '2 minutes'`;
 /** Más rechazos que esto en una tanda apuntan a un problema del correo, no de las direcciones. */
@@ -45,13 +48,14 @@ export class MailingService {
     return this.conTablas(async () => {
       const f = audienciaSql(a), g = audienciaSql(a, false);
       const [total, paises, base] = await Promise.all([
-        this.db.query(`SELECT count(DISTINCT m.email) FILTER (WHERE ${SIN_BAJA})::int AS total,
-            count(DISTINCT m.email) FILTER (WHERE m.fuente = 'wix' AND ${SIN_BAJA})::int AS wix,
-            count(DISTINCT m.email) FILTER (WHERE m.fuente = 'gp' AND ${SIN_BAJA})::int AS gp,
-            count(DISTINCT m.email) FILTER (WHERE NOT ${SIN_BAJA})::int AS bajas
+        this.db.query(`SELECT count(DISTINCT m.email) FILTER (WHERE ${RECIBE})::int AS total,
+            count(DISTINCT m.email) FILTER (WHERE m.fuente = 'wix' AND ${RECIBE})::int AS wix,
+            count(DISTINCT m.email) FILTER (WHERE m.fuente = 'gp' AND ${RECIBE})::int AS gp,
+            count(DISTINCT m.email) FILTER (WHERE NOT ${SIN_BAJA})::int AS bajas,
+            count(DISTINCT m.email) FILTER (WHERE ${SIN_BAJA} AND NOT (${SIN_REBOTE}))::int AS rebotes
           FROM arm_app.mailing_contactos m WHERE ${f.where}`, f.values),
         this.db.query(`SELECT coalesce(m.pais, '${SIN_PAIS}') AS pais, count(DISTINCT m.email)::int AS total
-          FROM arm_app.mailing_contactos m WHERE ${g.where} AND ${SIN_BAJA} GROUP BY 1 ORDER BY 2 DESC, 1`, g.values),
+          FROM arm_app.mailing_contactos m WHERE ${g.where} AND ${RECIBE} GROUP BY 1 ORDER BY 2 DESC, 1`, g.values),
         this.db.query(`SELECT EXISTS (SELECT 1 FROM arm_app.mailing_contactos) AS cargados`),
       ]);
       return { ...total.rows[0], paises: paises.rows, cargados: base.rows[0].cargados as boolean };
@@ -108,7 +112,7 @@ export class MailingService {
         `INSERT INTO arm_app.mailing_destinatarios (campana_id, email, nombre)
          SELECT $4::uuid, x.email, x.nombre FROM (
            SELECT DISTINCT ON (m.email) m.email, CASE WHEN m.nombre ~ '[[:alpha:]]' THEN m.nombre END AS nombre
-             FROM arm_app.mailing_contactos m WHERE ${f.where} AND ${SIN_BAJA}
+             FROM arm_app.mailing_contactos m WHERE ${f.where} AND ${RECIBE}
             ORDER BY m.email, (m.nombre ~ '[[:alpha:]]') DESC NULLS LAST, m.fuente) x
          ORDER BY x.email`, [...f.values, c.id]);
       if (rowCount !== dto.totalEsperado) throw new ConflictException(`La audiencia cambió: ahora son ${rowCount} correos. Revísala y confirma de nuevo.`);

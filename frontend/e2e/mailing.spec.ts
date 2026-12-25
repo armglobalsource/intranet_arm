@@ -4,7 +4,7 @@ test.use({ baseURL: process.env.FICHA_UI_BASE_URL ?? 'http://localhost:3005', ch
 
 type Call = { method: string; path: string; body: any; query: URLSearchParams };
 const HTML = '<html><head><title>Te esperamos el domingo</title></head><body><h1>Hola {{nombre}}</h1><p>Este domingo nos vemos en tu campus.</p></body></html>';
-const conteo = { total: 210, wix: 120, gp: 130, bajas: 2, cargados: true, paises: [{ pais: 'Chile', total: 210 }, { pais: 'Uruguay', total: 80 }, { pais: 'Sin país', total: 9 }] };
+const conteo = { total: 210, wix: 120, gp: 130, bajas: 2, rebotes: 7, cargados: true, paises: [{ pais: 'Chile', total: 210 }, { pais: 'Uruguay', total: 80 }, { pais: 'Sin país', total: 9 }] };
 
 async function login(page: Page, permissions: string[]) {
   await page.addInitScript((permissions) => localStorage.setItem('auth-storage', JSON.stringify({ version: 0, state: { user: { id: 5, email: 'equipo@example.test', firstName: 'Equipo', lastName: 'Comunicaciones', campusId: 1, permissions, status: 'active' }, accessToken: 'test-only', isAuthenticated: true } })), permissions);
@@ -38,6 +38,7 @@ for (const width of [393, 1280]) {
     await page.goto('/dashboard/mailing');
     await expect(page.getByRole('heading', { name: 'Mailing', exact: true })).toBeVisible();
     await expect(page.getByText('210 correos', { exact: true })).toBeVisible();
+    await expect(page.getByText(/7 excluidos porque su correo rebotó/)).toBeVisible();
     // Peticiones de oración no viene marcada; Chile sí.
     await expect(page.getByRole('checkbox', { name: 'Peticiones de oración' })).not.toBeChecked();
     await expect(page.getByRole('checkbox', { name: /Chile/ })).toBeChecked();

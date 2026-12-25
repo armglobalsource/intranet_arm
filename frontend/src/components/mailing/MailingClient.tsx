@@ -12,7 +12,7 @@ import { ConexionRebotes } from './ConexionRebotes';
 import m from './mailing.module.css';
 
 type Audiencia = { wix: string[]; gp: string[]; paises: string[] };
-type Conteo = { total: number; wix: number; gp: number; bajas: number; cargados: boolean; paises: { pais: string; total: number }[] };
+type Conteo = { total: number; wix: number; gp: number; bajas: number; rebotes?: number; cargados: boolean; paises: { pais: string; total: number }[] };
 type Campana = { id: string; asunto: string; remitente: string; audiencia: Audiencia; total: number; enviados: number; fallidos: number; omitidos: number; clics?: number; estado: 'enviando' | 'detenida' | 'enviada'; createdAt: string; creadoPor: string | null };
 type Tanda = { estado: Campana['estado']; enviados: number; fallidos: number; omitidos: number; total: number; pausa: 'espera' | 'cuota' | null };
 type Nota = { tono: 'ok' | 'error'; texto: string };
@@ -201,7 +201,7 @@ function Mailing() {
         </fieldset>
         <div className={m.total} aria-live="polite"><Users size={18} aria-hidden="true" />
           {!elegible ? <p>Elige al menos un grupo de contactos.</p> : !audiencia.paises.length ? <p>Elige al menos un país.</p> : total == null ? <p>{conteo.isError ? 'Sin conteo.' : 'Contando correos…'}</p>
-            : <p><strong>{n(total)} correos</strong> sin repetidos.<small>Wix {n(conteo.data!.wix)} · Grupos Pequeños {n(conteo.data!.gp)} (hay personas en ambos){conteo.data!.bajas ? ` · ${n(conteo.data!.bajas)} pidieron no recibir más` : ''}</small></p>}
+            : <p><strong>{n(total)} correos</strong> sin repetidos.<small>Wix {n(conteo.data!.wix)} · Grupos Pequeños {n(conteo.data!.gp)} (hay personas en ambos){conteo.data!.bajas ? ` · ${n(conteo.data!.bajas)} pidieron no recibir más` : ''}{conteo.data!.rebotes ? ` · ${n(conteo.data!.rebotes)} excluidos porque su correo rebotó` : ''}</small></p>}
         </div>
       </section>
 

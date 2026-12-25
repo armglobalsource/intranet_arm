@@ -34,7 +34,7 @@ La firma sale de `JWT_SECRET`: si cambia, hay que registrar la dirección nueva.
 
 ## Bajas
 Cada correo lleva un enlace firmado a `/mailing/baja` y las cabeceras de baja con un clic (`POST /api/v1/mailing-baja`).
-Las bajas quedan en `arm_app.mailing_bajas`. Los correos de cuenta, entradas y pagos no pasan por aquí.
+Las bajas quedan en `arm_app.mailing_bajas`. Las direcciones que rebotaron, que Resend bloqueó o que marcaron spam en cualquier mailing quedan fuera de los siguientes de forma automática (se calcula desde `arm_app.mailing_entregas`; no se borra ningún contacto). Los correos de cuenta, entradas y pagos no pasan por aquí.
 La lista es propia de Ecosistema: el mailing de AR School tiene la suya.
 
 ## Puesta en marcha
