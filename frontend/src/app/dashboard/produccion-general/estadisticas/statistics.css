@@ -10,7 +10,8 @@
 .stats-module button, .stats-module a { touch-action: manipulation; }
 
 @media screen and (max-width: 767px) {
-  main:has(.stats-module) { padding: 12px 10px 80px; }
+  main:has(.stats-module) { padding: 10px 12px 24px; }
+  .stats-module .stats-wide { display: none; }
   .stats-module { overflow-wrap: anywhere; }
   .stats-module :is(header, section, article) { min-width: 0; border-radius: 16px; }
   .stats-module header { padding: 16px; }
@@ -30,8 +31,6 @@
   .stats-module .stats-form-actions { display: flex; flex-direction: column; gap: 10px; }
   .stats-form-actions p { flex: none; }
   .stats-form-actions button { width: 100%; }
-  .stats-module [aria-label="Vistas de estadísticas"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .stats-module [aria-label="Vistas de estadísticas"] button { padding: 8px; }
   .stats-module .stats-custom-dates { display: grid; grid-template-columns: minmax(0, 1fr); }
   .stats-module .stats-recent-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 14px 0; }
   .stats-recent-row > span { min-width: 0; width: auto; }
@@ -45,9 +44,10 @@
   /* Keep column headings available to assistive technology. */
   .stats-records-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .stats-records-table tbody { display: grid; gap: 12px; padding: 12px; }
-  .stats-records-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px; border: 1px solid #e5e2df; border-radius: 12px; background: #fff; }
+  .stats-records-table tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; padding: 14px; border: 1px solid #e5e2df; border-radius: 12px; background: #fff; }
   .stats-records-table td { display: block; min-width: 0; padding: 0; white-space: normal; text-align: left; font-size: 13px; }
   .stats-records-table td::before { content: attr(data-label); display: block; margin-bottom: 4px; color: #716c68; font-size: 11px; font-weight: 600; }
+  .stats-records-table td:nth-child(2) { grid-column: span 2; }
   .stats-records-table td:nth-child(3), .stats-records-table td:nth-child(4), .stats-records-table td[colspan] { grid-column: 1 / -1; }
   .stats-module button[aria-label^="Página"] { min-width: 44px; }
 }
@@ -130,12 +130,11 @@
   .stats-register-form .stats-number-field > span:first-child { font-size: 12px; }
   .stats-register-form .stats-number-field input { padding: 6px 8px; font-size: 18px; text-align: center; }
   /* Barra fija con totales y Guardar mientras se llena el reporte. */
-  .stats-register-form .stats-form-actions { position: sticky; bottom: 0; z-index: 20; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); margin: 0 -4px; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 20px rgba(15, 23, 32, .08); }
+  .stats-register-form .stats-form-actions { position: sticky; bottom: -24px; z-index: 20; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 8px 12px; margin: 0 -12px; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 20px rgba(15, 23, 32, .08); }
   .stats-register-form .stats-actions-hint { display: none; }
   .stats-register-form .stats-actions-totals { display: flex; flex: 1 1 100%; justify-content: space-between; gap: 8px; font-size: 12px; color: #615c57; }
   .stats-actions-totals strong { display: block; font-size: 18px; color: #262423; font-variant-numeric: tabular-nums; }
   .stats-register-form .stats-form-actions button { flex: 1 1 0; width: auto; }
-  body:has(.stats-register-form) [data-feedback-widget] { display: none; }
 }
 
 /* Reporte semanal: totales, acciones y vista previa del correo. */
@@ -160,7 +159,8 @@
   .weekly-kpi span { font-size:11px; }
   .weekly-kpi strong { font-size:19px; }
   .weekly-kpi em { font-size:10px; line-height:1.3; }
-  .weekly-preview { padding:12px; margin:0 -4px; }
+  .weekly-preview { padding:12px; }
+  .weekly-preview table { overflow-wrap:normal; word-break:normal; }
   .weekly-actions button { flex:1 1 0; justify-content:center; }
 }
 @media print {
@@ -228,6 +228,7 @@
   .stats-register-header { padding:14px; border-radius:16px; }
   .stats-register-header h1 { font-size:21px; }
   .stats-register-links { width:100%; }
+  .stats-register-links a:nth-child(2) { display:none; }
   .stats-register-links a { flex:1 1 0; justify-content:center; min-height:44px; font-size:12px; }
   .stats-module form > section.stats-register-card { padding:12px; }
   .stats-row-field { grid-template-columns:minmax(0,1fr) 88px; padding:4px 2px; }
@@ -236,4 +237,56 @@
   .stats-summary-strip { padding:8px 12px; }
   .stats-summary-strip dl { gap:4px 14px; }
   .stats-summary-strip dd { font-size:15px; }
+}
+
+/* Secciones del módulo en el teléfono: una sola fila que se desliza. */
+.stats-sections { display:none; }
+@media screen and (max-width: 767px) {
+  .stats-sections { position:relative; display:flex; gap:8px; margin:0 -12px 10px; padding:2px 12px 4px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
+  .stats-sections::-webkit-scrollbar { display:none; }
+  .stats-module .stats-sections a { flex:none; padding:0 16px; border:1px solid #e5e2df; border-radius:999px; background:#fff; font-size:14px; font-weight:600; color:#5c554f; white-space:nowrap; }
+  .stats-module .stats-sections a[aria-current='page'] { border-color:#31302e; background:#31302e; color:#fff; }
+
+  /* Encabezados breves: el título, y enseguida lo que hay que hacer. */
+  .stats-module header, .stats-control-header, .stats-register-header { padding:4px 2px; border:0; background:none; }
+  .stats-module header h1 { font-size:22px; margin:0; }
+  .stats-module header p { line-height:1.45; }
+  .stats-module header .stats-eyebrow, .stats-module header p.uppercase { display:none; }
+  .stats-module .stats-head h1 { font-size:12px; font-weight:600; letter-spacing:.02em; color:#7d736b; }
+  .stats-module .stats-head h2 { margin-top:0; font-size:22px; font-weight:700; line-height:1.25; color:#262423; }
+
+  .stats-module .stats-filters { padding:12px; }
+  .stats-filters > .grid { gap:10px; }
+  .stats-module .stats-filters select { height:44px; padding:0 2px 0 8px; font-weight:500; text-overflow:ellipsis; }
+
+  .stats-page { display:flex; flex-direction:column; }
+  .stats-page > .stats-footnote { order:1; font-size:12px; }
+  .stats-module .stats-control-actions a:only-child, .stats-module .stats-control-actions .stats-wide + a { grid-column:1 / -1; }
+  .stats-records-table td[data-label='Acciones']::before { content:none; }
+  .stats-records-table td[data-label='Acciones'] { align-self:end; }
+
+  /* La asistencia manda; el resto acompaña en pares. */
+  .stats-metrics > article:first-child { grid-column:1 / -1; }
+  .stats-metrics > article { padding:14px; box-shadow:none; }
+  .stats-metrics > article:not(:first-child) .stats-metric-icon { display:none; }
+  .stats-metrics > article:not(:first-child) p:nth-child(2) { font-size:26px; margin-top:4px; }
+  .stats-metrics > article p:first-child { font-size:12px; letter-spacing:.02em; text-transform:none; color:#6b625a; }
+
+  /* Tablas del manual: una ficha por fila. */
+  .stats-manual-table { display:block; min-width:0; }
+  .stats-manual-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .stats-manual-table tbody, .stats-manual-table tr, .stats-manual-table td { display:block; }
+  .stats-manual-table tr { padding:12px 14px; }
+  .stats-manual-table td { padding:0; }
+  .stats-manual-table td + td { margin-top:8px; }
+  .stats-manual-table td + td::before { content:attr(data-label); display:block; font-size:12px; font-weight:600; color:#716c68; }
+
+  /* Totales y Guardar en una sola línea: deja más formulario a la vista. */
+  .stats-register-form .stats-actions-totals { flex:1 1 0; gap:4px; font-size:11px; line-height:1.2; }
+  .stats-register-form .stats-actions-totals strong { font-size:16px; }
+  .stats-register-form .stats-actions-totals span { overflow-wrap:normal; }
+  .stats-register-form .stats-form-actions button { flex:0 0 auto; min-height:48px; font-size:14px; }
+}
+@media screen and (max-width: 359px) {
+  .stats-register-form .stats-actions-totals span:last-child { display:none; }
 }

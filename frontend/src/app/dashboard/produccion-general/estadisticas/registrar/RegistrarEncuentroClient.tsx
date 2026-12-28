@@ -433,7 +433,7 @@ export function RegistrarEncuentroClient() {
               {(['encuentro', 'evento'] as const).map((t) => (
                 <button key={t} type="button" role="radio" aria-checked={form.tipo === t} disabled={!!form.id}
                   onClick={() => set({ tipo: t })}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${form.tipo === t ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'} disabled:opacity-60`}>
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${form.tipo === t ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'} disabled:opacity-60`}>
                   {t === 'encuentro' ? 'Encuentro' : 'Evento'}
                 </button>
               ))}
@@ -597,7 +597,7 @@ export function RegistrarEncuentroClient() {
                 {registroDuplicado.estado === 'observado' ? 'Corregir ese reporte' : 'Abrir ese reporte'}
               </button>
             )}
-            <button type="button" data-autofocus onClick={cerrarDuplicado} className="rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white">Entendido, elegir otro</button>
+            <button type="button" data-autofocus onClick={cerrarDuplicado} className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white">Entendido, elegir otro</button>
           </>}>
           <p><strong>Revísalo con tu administrador de campus</strong> antes de ingresarlo de nuevo, para no duplicar las cifras.</p>
           <dl className="stats-dialog-facts">
@@ -614,7 +614,7 @@ export function RegistrarEncuentroClient() {
       {atipico && (
         <ReporteDialog title="¿La asistencia está bien digitada?" onClose={() => setAtipico(null)}
           actions={<>
-            <button type="button" data-autofocus onClick={() => setAtipico(null)} className="rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white">Revisar las cifras</button>
+            <button type="button" data-autofocus onClick={() => setAtipico(null)} className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white">Revisar las cifras</button>
             <button type="button" onClick={() => void guardarReporte()} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700">Sí, está correcta. Enviar</button>
           </>}>
           <p>Registraste <strong>{atipico.asistentes}</strong> asistentes. En este encuentro lo habitual es cerca de <strong>{atipico.tipico}</strong>.</p>

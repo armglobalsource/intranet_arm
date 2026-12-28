@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
+import { MessageSquareText } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
 // useEffect es usado por el menú de usuario
@@ -11,7 +12,9 @@ import { useSystemRoles } from '@/hooks/useRoles';
 import { useImpersonation } from '@/hooks/useImpersonation';
 import { useNotifications } from '@/hooks/useNotifications';
 import { api } from '@/lib/api';
-import { STATS_ROOT, STATS_VIEWS, statsHref, statsViewPermission } from '@/lib/statistics-navigation';
+import { MobileTabBar, MobileTopbar } from './MobileNav';
+import { OPEN_FEEDBACK_EVENT } from './FeedbackWidget';
+import { canOpenConexion, CONEXION_HREF, STATS_ROOT, STATS_VIEWS, statsHref, statsViewPermission } from '@/lib/statistics-navigation';
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -235,6 +238,7 @@ const NAV: NavGroup[] = [
     children: [
       ...STATS_VIEWS.map(view => ({ href: statsHref(view.slug), label: view.label, icon: MinisterioSubIcon, permission: statsViewPermission(view.id) })),
       { href: `${STATS_ROOT}/registrar`, label: 'Registrar encuentro', icon: TecnicosIcon, permission: 'encuentros:create' },
+      { href: CONEXION_HREF, label: 'Conexión', icon: MinisterioSubIcon, permission: 'conexion:access' },
       { href: `${STATS_ROOT}/revisar`, label: 'Revisar reportes', icon: FichaIcon, permission: 'encuentros:review' },
     ],
   },
@@ -271,7 +275,7 @@ export function Sidebar() {
   const visibleNav = NAV
     .map((item) => {
       if (item.children) {
-        const visibleChildren = item.children.filter((c) => !c.permission || isAdmin || can(c.permission) || (c.permission === 'eventos:access' && (can('eventos:manageAll') || can('eventos:manageCampus') || can('eventos:organize'))) || (c.permission === 'eventos:team' && (can('roles:manage') || can('eventos:manageAll') || can('eventos:manageCampus'))) || (c.permission === 'eventos:door' && (can('eventos:manageAll') || can('eventos:manageCampus') || can('eventos:organize') || can('eventos:checkin'))) || (c.href === `${STATS_ROOT}/operacion` && (can('encuentros:create') || can('encuentros:review'))));
+        const visibleChildren = item.children.filter((c) => !c.permission || isAdmin || can(c.permission) || (c.permission === 'conexion:access' && canOpenConexion(can)) || (c.permission === 'eventos:access' && (can('eventos:manageAll') || can('eventos:manageCampus') || can('eventos:organize'))) || (c.permission === 'eventos:team' && (can('roles:manage') || can('eventos:manageAll') || can('eventos:manageCampus'))) || (c.permission === 'eventos:door' && (can('eventos:manageAll') || can('eventos:manageCampus') || can('eventos:organize') || can('eventos:checkin'))) || (c.href === `${STATS_ROOT}/operacion` && (can('encuentros:create') || can('encuentros:review'))));
         if (visibleChildren.length === 0) return null;
         return { ...item, children: visibleChildren };
       }
@@ -369,12 +373,9 @@ export function Sidebar() {
 
   return (
     <>
-      <div className="fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-3 border-b border-[#e5e3e1] bg-white px-3 text-[#242221] md:hidden">
-        <button onClick={() => setMobileOpen(!mobileOpen)} aria-expanded={mobileOpen} aria-controls="main-navigation" aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'} className="min-h-[44px] min-w-[44px] rounded-lg border border-[#d4d1cf] text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300">{mobileOpen ? '×' : '☰'}</button>
-        <span className="text-sm font-semibold">ARM Global</span>
-        <span className="ml-auto truncate text-xs text-[#625c57]">{user?.campus?.name ?? 'Mi espacio'}</span>
-      </div>
-      {mobileOpen && <button aria-label="Cerrar navegación" onClick={() => setMobileOpen(false)} className="fixed inset-0 top-14 z-30 bg-black/60 md:hidden" />}
+      <MobileTopbar />
+      {mobileOpen && <button aria-label="Cerrar navegación" onClick={() => setMobileOpen(false)} className="fixed inset-x-0 bottom-[var(--mobile-nav-h)] top-12 z-30 bg-black/50 md:hidden" />}
+      <MobileTabBar groups={visibleNav} open={mobileOpen} onToggle={() => setMobileOpen(!mobileOpen)} unread={unreadCount} />
       {/* Botón flotante para reabrir cuando está colapsado */}
       {collapsed && (
         <button
@@ -395,11 +396,11 @@ export function Sidebar() {
       id="main-navigation"
       onClickCapture={(event) => { if ((event.target as HTMLElement).closest('a')) setMobileOpen(false); }}
       style={{ background: '#fff', borderRight: '1px solid #e5e3e1' }}
-      className={`app-sidebar fixed bottom-0 top-14 left-0 z-40 w-64 flex flex-col shrink-0 print:hidden overflow-hidden transition-all duration-300 ease-in-out md:static md:translate-x-0 ${mobileOpen ? 'translate-x-0 visible' : '-translate-x-full invisible'} ${collapsed ? 'md:w-0 md:invisible' : 'md:w-56 md:visible'}`}
+      className={`app-sidebar fixed bottom-[var(--mobile-nav-h)] top-12 left-0 z-40 w-[min(320px,86vw)] flex flex-col shrink-0 print:hidden overflow-hidden transition-all duration-300 ease-in-out md:static md:translate-x-0 ${mobileOpen ? 'translate-x-0 visible' : '-translate-x-full invisible'} ${collapsed ? 'md:w-0 md:invisible' : 'md:w-56 md:visible'}`}
     >
       {/* Logo + botón colapsar */}
       <div style={{ borderBottom: '1px solid #e5e3e1' }}
-        className="px-4 pt-4 pb-2 flex items-center justify-between gap-2 min-w-[224px]">
+        className="hidden px-4 pt-4 pb-2 md:flex items-center justify-between gap-2 min-w-[224px]">
         <div className="relative overflow-hidden group" style={{ width: 100, height: 28 }}>
           <Image src="/logo.png" alt="Logo" width={100} height={28}
             className="object-contain brightness-0" priority />
@@ -453,7 +454,7 @@ export function Sidebar() {
                 </Link>
                 {/* Expandir no cambia de página */}
                 {children && (
-                  <button onClick={(e) => toggleGroup(href, e)} aria-expanded={isExpanded} aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} ${label}`} className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-[#84807c] transition-colors hover:bg-[#f7f0ea] hover:text-[#373534]">
+                  <button onClick={(e) => toggleGroup(href, e)} aria-expanded={isExpanded} aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} ${label}`} className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 md:right-1 md:h-8 md:w-8 items-center justify-center rounded-md text-[#84807c] transition-colors hover:bg-[#f7f0ea] hover:text-[#373534]">
                     <svg
                       className={`w-3 h-3 flex-shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
                       viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -508,6 +509,11 @@ export function Sidebar() {
             })}
           </div>
         )}
+        {/* En el teléfono reemplaza al botón flotante, que tapaba el contenido. */}
+        <button type="button" onClick={() => { setMobileOpen(false); window.dispatchEvent(new Event(OPEN_FEEDBACK_EVENT)); }} className="nav-item w-full md:hidden">
+          <span className="nav-icon"><MessageSquareText size={16} color="#76706b" aria-hidden="true" /></span>
+          Reportar un problema
+        </button>
       </nav>
 
       {/* Notificaciones */}
@@ -558,7 +564,7 @@ export function Sidebar() {
 
         <button
           onClick={() => { setBellOpen((o) => !o); setMenuOpen(false); }}
-          className="flex items-center gap-2.5 w-full rounded-lg px-2 py-1.5 hover:bg-[#f8f2ed] transition-all text-left"
+          className="flex min-h-[44px] items-center gap-2.5 w-full rounded-lg px-2 py-1.5 hover:bg-[#f8f2ed] md:min-h-0 transition-all text-left"
         >
           <div className="relative flex-shrink-0">
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none"
@@ -666,7 +672,7 @@ export function Sidebar() {
 
         <button
           onClick={() => setMenuOpen((o) => !o)}
-          className="flex items-center gap-2.5 w-full rounded-lg px-1 py-1 hover:bg-[#f8f2ed] transition-all text-left"
+          className="flex min-h-[44px] items-center gap-2.5 w-full rounded-lg px-1 py-1 hover:bg-[#f8f2ed] md:min-h-0 transition-all text-left"
         >
           {user?.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element

@@ -31,6 +31,8 @@ import { SiembraController } from './siembra/siembra.controller';
 import { PostgresSiembraService } from './siembra/postgres-siembra.service';
 import { EncuentrosController } from './encuentros/encuentros.controller';
 import { PostgresEncuentrosService } from './encuentros/postgres-encuentros.service';
+import { ConexionController } from './conexion/conexion.controller';
+import { ConexionService } from './conexion/conexion.service';
 import { ArmRecordStore } from './common/database/arm-record-store';
 import { ReconciliationController } from './reconciliation/reconciliation.controller';
 import { PostgresReconciliationService } from './reconciliation/postgres-reconciliation.service';
@@ -72,11 +74,11 @@ import { OrgChartController } from './orgchart/orgchart.controller';
 import { PostgresOrgChartService } from './orgchart/postgres-orgchart.service';
 
 // Domain controllers and their PostgreSQL services.
-export const postgresDomainControllers=[MailingController,MailingBajaController,MailingAvisosController,MailingClicController,EventTeamController,EventLuggageController,EventInsightsController,EventAttendanceController,EventRegistrationController,EventProgramController,PublicEventProgramController,EventsController,EstadisticasController,SoulCounterController,AnunciosController,KiloamorController,SiembraController,EncuentrosController,ReconciliationController,EquipoRosterController,TipoCambioController,VisualReferencesController,SearchController,FeedbackController,PostgresHealthController,ContentsController,DocumentsController,FichasController,CampusController,ArmCatalogosController,JobTitlesController,OnboardingController,CancionesController,PaletasController,DisponibilidadController,TecnicosController,CampusTurnosController,OrgChartController];
+export const postgresDomainControllers=[MailingController,MailingBajaController,MailingAvisosController,MailingClicController,EventTeamController,EventLuggageController,EventInsightsController,EventAttendanceController,EventRegistrationController,EventProgramController,PublicEventProgramController,EventsController,EstadisticasController,SoulCounterController,ConexionController,AnunciosController,KiloamorController,SiembraController,EncuentrosController,ReconciliationController,EquipoRosterController,TipoCambioController,VisualReferencesController,SearchController,FeedbackController,PostgresHealthController,ContentsController,DocumentsController,FichasController,CampusController,ArmCatalogosController,JobTitlesController,OnboardingController,CancionesController,PaletasController,DisponibilidadController,TecnicosController,CampusTurnosController,OrgChartController];
 export const postgresDomainProviders=[
   MailingService,
   ArmRecordStore, EventProgramService, EventTeamService, EventRegistrationService, EventWalletService, EventLuggageService, EventAttendanceService, EventInsightsService, EventPaymentService,
-  PostgresEventsService,PostgresJobsService,PostgresEstadisticasService,WeeklyReportSettings,StatisticsNotesService,StatisticsTeamService,SoulCounterService,PostgresAnunciosService,PostgresKiloamorService,
+  PostgresEventsService,PostgresJobsService,PostgresEstadisticasService,WeeklyReportSettings,StatisticsNotesService,StatisticsTeamService,ConexionService,SoulCounterService,PostgresAnunciosService,PostgresKiloamorService,
   PostgresSiembraService,PostgresEncuentrosService,PostgresReconciliationService,PostgresEquipoRosterService,
   PostgresTipoCambioService,PostgresVisualReferencesService,PostgresSearchService,PostgresFeedbackService,
   PostgresContentsService,PostgresDocumentsService,PostgresFichasService,PostgresCampusService,PostgresArmCatalogosService,

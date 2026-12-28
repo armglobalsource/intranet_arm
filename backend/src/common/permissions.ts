@@ -131,6 +131,13 @@ export const PERMISSION_CATALOG = {
       review: 'Revisar y subir los reportes de su campus (administrador de campus)',
     },
   },
+  conexion: {
+    label: 'Conexión',
+    description: 'Reporte semanal de personas nuevas del equipo de Conexión',
+    actions: {
+      report: 'Ingresar el reporte semanal de Conexión de su campus (ve los nombres de las personas nuevas)',
+    },
+  },
   finanzas: {
     label: 'Finanzas',
     description: 'Dashboard consolidado de siembras de todos los campus',

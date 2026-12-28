@@ -242,7 +242,7 @@ export default function ArmCatalogosPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+      <div className="flex w-fit max-w-full gap-1 overflow-x-auto p-1 bg-slate-100 rounded-xl">
         {TABS.map((t) => (
           <button key={t.tipo} onClick={() => setTab(t.tipo)}
             className="px-4 py-2 rounded-lg text-[12.5px] font-semibold transition-all"
@@ -260,7 +260,7 @@ export default function ArmCatalogosPage() {
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="stack-table w-full">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
                   {['Orden', 'Clave', 'Etiqueta', 'Estado', 'Acciones'].map((h) => (

@@ -63,33 +63,33 @@ export default function RegisterPage() {
   };
 
   return <AuthShell title="Crear cuenta" description="Regístrate para acceder al ecosistema ARM.">
-    <form onSubmit={handleSubmit(onSubmit)} noValidate aria-busy={isSubmitting} className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div><label htmlFor="firstName" className="mb-2 block text-sm font-medium">Nombre</label>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate aria-busy={isSubmitting} className="space-y-3 sm:space-y-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div><label htmlFor="firstName" className="mb-1.5 block text-sm font-medium">Nombre</label>
           <input {...register('firstName')} id="firstName" autoComplete="given-name" placeholder="Tu nombre" className={authInput} aria-invalid={!!errors.firstName} aria-describedby={errors.firstName ? 'firstName-error' : undefined} />
           {errors.firstName && <p id="firstName-error" role="alert" className="mt-2 text-sm text-red-700">{errors.firstName.message}</p>}
         </div>
-        <div><label htmlFor="lastName" className="mb-2 block text-sm font-medium">Apellido</label>
+        <div><label htmlFor="lastName" className="mb-1.5 block text-sm font-medium">Apellido</label>
           <input {...register('lastName')} id="lastName" autoComplete="family-name" placeholder="Tu apellido" className={authInput} aria-invalid={!!errors.lastName} aria-describedby={errors.lastName ? 'lastName-error' : undefined} />
           {errors.lastName && <p id="lastName-error" role="alert" className="mt-2 text-sm text-red-700">{errors.lastName.message}</p>}
         </div>
       </div>
-      <div><label htmlFor="email" className="mb-2 block text-sm font-medium">Correo electrónico</label>
+      <div><label htmlFor="email" className="mb-1.5 block text-sm font-medium">Correo electrónico</label>
         <input {...register('email')} id="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="tu@correo.com" className={authInput} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'email-error' : undefined} />
         {errors.email && <p id="email-error" role="alert" className="mt-2 text-sm text-red-700">{errors.email.message}</p>}
       </div>
-      <div><label htmlFor="password" className="mb-2 block text-sm font-medium">Contraseña</label>
+      <div><label htmlFor="password" className="mb-1.5 block text-sm font-medium">Contraseña</label>
         <PasswordField {...register('password')} id="password" autoComplete="new-password" placeholder="Mínimo 6 caracteres" aria-invalid={!!errors.password} aria-describedby={errors.password ? 'password-error' : undefined} />
         {errors.password && <p id="password-error" role="alert" className="mt-2 text-sm text-red-700">{errors.password.message}</p>}
       </div>
-      <div><label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium">Confirmar contraseña</label>
+      <div><label htmlFor="confirmPassword" className="mb-1.5 block text-sm font-medium">Confirmar contraseña</label>
         <PasswordField {...register('confirmPassword')} id="confirmPassword" autoComplete="new-password" placeholder="Repite tu contraseña" aria-invalid={!!errors.confirmPassword} aria-describedby={errors.confirmPassword ? 'confirm-error' : undefined} />
         {errors.confirmPassword && <p id="confirm-error" role="alert" className="mt-2 text-sm text-red-700">{errors.confirmPassword.message}</p>}
       </div>
       {errors.root && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{errors.root.message}</p>}
       <button type="submit" disabled={isSubmitting} className={authButton}>{isSubmitting ? 'Creando cuenta…' : 'Crear cuenta'}</button>
     </form>
-    <p className="mt-7 text-center text-sm text-[#6c6864]">¿Ya tienes cuenta? <Link href="/auth/login" className={authLink}>Inicia sesión</Link></p>
-    <p className="mt-6 border-t border-[#e4e2e0] pt-6 text-center text-xs leading-5 text-[#6c6864]">¿Ya estás en ARM? <Link href="/auth/forgot-password" className={authLink}>Recupera tu acceso por correo</Link></p>
+    <p className="mt-3 text-center text-sm text-[#6c6864] sm:mt-7">¿Ya tienes cuenta? <Link href="/auth/login" className={`${authLink} inline-flex min-h-[44px] items-center`}>Inicia sesión</Link></p>
+    <p className="text-center text-sm text-[#6c6864] sm:mt-3 sm:border-t sm:border-[#e4e2e0] sm:pt-4">¿Ya estás en ARM? <Link href="/auth/forgot-password" className={`${authLink} inline-flex min-h-[44px] items-center`}>Recupera tu acceso por correo</Link></p>
   </AuthShell>;
 }

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Activity, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight,
-  ClipboardCheck, Globe2, Hand, HeartHandshake, Search, UserPlus, Users, Wifi,
+  ClipboardCheck, Globe2, Hand, HeartHandshake, RefreshCw, Search, UserPlus, Users, Wifi,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { statsPreset, statsChange, validStatsRange, type StatsPreset } from '@/lib/statistics';
@@ -16,6 +16,8 @@ import { STATS_VIEWS, statsHref, statsView } from '@/lib/statistics-navigation';
 import { planningRange } from '@/lib/statistics-planning';
 import { ProjectionsPanel, CoveragePanel } from './PlanningPanels';
 import { ContextNotesList, ContextNotesPanel, mondayOfKey } from './ContextNotesPanel';
+import { ConexionCampus, ConexionPanel } from './conexion/ConexionStats';
+import { useResumenConexion } from '@/hooks/useConexion';
 import type { StatisticsNote } from '@/hooks/useStatisticsAdmin';
 
 type GroupBy = 'month' | 'week' | 'year';
@@ -182,12 +184,12 @@ function MetricCard({
   return (
     <article className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400">{label}</p>
           <p className="mt-2 text-3xl font-bold tracking-tight text-gray-950">{number(value)}</p>
           <p className="mt-1 text-xs text-gray-500">{detail}</p>
         </div>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+        <span className="stats-metric-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
           style={{ background: `${accent}12`, color: accent }}>
           <Icon size={19} strokeWidth={2} />
         </span>
@@ -391,6 +393,9 @@ export function EstadisticasClient() {
       setGroupBy(value === 'history' ? 'year' : value === 'year' ? 'month' : 'week');
     } else setDraft(history ? statsPreset('year') : range);
   }
+  // El reporte del equipo de Conexión, en el mismo período y campus que se está mirando.
+  const showConexion = canView && (tab === 'summary' || tab === 'campuses');
+  const { data: conexion } = useResumenConexion(showConexion ? data?.meta.from : undefined, data?.meta.to, campusId ? Number(campusId) : undefined);
   const totals = data?.totals ?? EMPTY_METRICS;
   const totalMeetings = totals.encuentros + totals.eventos;
   const filteredRecords = useMemo(() => {
@@ -403,39 +408,39 @@ export function EstadisticasClient() {
   const periodLabel = formatDate(data?.meta.from ?? queryRange.from) + ' — ' + formatDate(data?.meta.to ?? queryRange.to);
   const inputClass = 'min-w-0 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-emerald-500';
   if (!canView) return null;
-  return <div className="mx-auto min-w-0 max-w-[1600px] space-y-5 pb-10">
-    <header className="rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-emerald-50 p-5 sm:p-7">
-      <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">ARM Global · Nuestra comunidad en cifras</p>
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div><h1 className="text-3xl font-bold text-slate-900">Estadísticas</h1><h2 className="mt-2 text-lg font-semibold text-emerald-800">{view.label}</h2><p className="mt-2 max-w-2xl text-sm text-slate-600">{view.description}</p></div>
+  return <div className="stats-page mx-auto min-w-0 max-w-[1600px] space-y-5 md:pb-10">
+    <header className="stats-head rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-emerald-50 p-5 sm:p-7">
+      <p className="stats-wide text-xs font-bold uppercase tracking-widest text-emerald-700">ARM Global · Nuestra comunidad en cifras</p>
+      <div className="flex items-start justify-between gap-3 md:mt-3 md:flex-wrap md:gap-4">
+        <div><h1 className="text-3xl font-bold text-slate-900">Estadísticas</h1><h2 className="mt-2 text-lg font-semibold text-emerald-800">{view.label}</h2><p className="stats-wide mt-2 max-w-2xl text-sm text-slate-600">{view.description}</p></div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/dashboard/produccion-general/estadisticas/operacion" className="rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white">Control de reportes</Link>
-          {(isAdmin || can('encuentros:create')) && <Link href="/dashboard/produccion-general/estadisticas/registrar" className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">Registrar encuentro</Link>}
-          <button onClick={() => void refetch()} disabled={isFetching} className="rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-700 disabled:opacity-50">{isFetching ? 'Actualizando…' : 'Actualizar datos'}</button>
+          <Link href="/dashboard/produccion-general/estadisticas/operacion" className="stats-wide rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white">Control de reportes</Link>
+          {(isAdmin || can('encuentros:create')) && <Link href="/dashboard/produccion-general/estadisticas/registrar" className="stats-wide rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">Registrar encuentro</Link>}
+          <button onClick={() => void refetch()} disabled={isFetching} className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm font-semibold text-emerald-700 disabled:opacity-50 md:px-4"><RefreshCw size={16} className={`md:hidden ${isFetching ? 'animate-spin' : ''}`} aria-hidden="true" /><span className="max-md:sr-only">{isFetching ? 'Actualizando…' : 'Actualizar datos'}</span></button>
         </div>
       </div>
-      <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-700"><CalendarDays size={17} aria-hidden="true" />{periodLabel}</p>
+      <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-slate-700 md:mt-4"><CalendarDays size={17} aria-hidden="true" />{periodLabel}</p>
     </header>
 
-    <section aria-label="Filtros de estadísticas" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="Filtros de estadísticas" className="stats-filters space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {tab !== 'projections' && <label className="grid gap-1.5 text-xs font-semibold text-slate-600">Período
           <select aria-label="Período" className={inputClass} value={preset} onChange={(e) => applyPreset(e.target.value as StatsPreset)}>
-            <option value="history">Histórico disponible · 2020 hasta hoy</option><option value="week">Última semana completa</option><option value="month">Este mes hasta hoy</option><option value="year">Este año hasta hoy</option><option value="custom">Fechas personalizadas</option>
+            <option value="history">Desde 2020</option><option value="week">Última semana completa</option><option value="month">Este mes hasta hoy</option><option value="year">Este año hasta hoy</option><option value="custom">Fechas personalizadas</option>
           </select>
         </label>}
         {canViewAll && <label className="grid gap-1.5 text-xs font-semibold text-slate-600">País
           <select aria-label="País" className={inputClass} value={country} onChange={(e) => { setCountry(e.target.value); setCampusId(''); }}>
-            <option value="">Todos los países</option>{catalog.countries.map((name) => <option key={name} value={name}>{name}</option>)}
+            <option value="">Todos</option>{catalog.countries.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </label>}
         {canViewAll && <label className="grid gap-1.5 text-xs font-semibold text-slate-600">Campus
           <select aria-label="Campus" className={inputClass} value={campusId} onChange={(e) => setCampusId(e.target.value)}>
-            <option value="">Todos los campus</option>{catalog.campuses.filter((c) => !country || c.country === country).map((c) => <option key={c.id} value={c.id}>{c.name} · {c.country}{c.isActive ? '' : ' (inactivo)'}</option>)}
+            <option value="">Todos</option>{catalog.campuses.filter((c) => !country || c.country === country).map((c) => <option key={c.id} value={c.id}>{c.name} · {c.country}{c.isActive ? '' : ' (inactivo)'}</option>)}
           </select>
         </label>}
         {tab !== 'projections' && <label className="grid gap-1.5 text-xs font-semibold text-slate-600">Registros
-          <select aria-label="Registros" className={inputClass} value={type} onChange={(e) => setType(e.target.value as RecordType)}><option value="all">Encuentros y eventos</option><option value="encuentro">Solo encuentros</option><option value="evento">Solo eventos</option></select>
+          <select aria-label="Registros" className={inputClass} value={type} onChange={(e) => setType(e.target.value as RecordType)}><option value="all">Todos</option><option value="encuentro">Encuentros</option><option value="evento">Eventos</option></select>
         </label>}
       </div>
       {tab !== 'projections' && preset === 'custom' && <form onSubmit={(e) => { e.preventDefault(); if (!validStatsRange(draft.from, draft.to)) { setRangeError('Selecciona fechas válidas, en orden y con un máximo de 366 días.'); return; } setRangeError(''); setHistory(false); setRange({ ...draft }); }} className="stats-custom-dates flex flex-wrap items-end gap-3">
@@ -444,10 +449,10 @@ export function EstadisticasClient() {
         <button className="min-h-[42px] rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white">Aplicar fechas</button>
         {rangeError && <p role="alert" className="w-full text-sm text-red-700">{rangeError}</p>}
       </form>}
-      <p className="text-xs text-slate-500">{canViewAll ? 'Consulta global o por campus, incluidos sus registros históricos.' : 'Solo se muestran los registros de tu campus.'} Los períodos rápidos usan la fecha de Chile (America/Santiago).</p>
+      <p className="stats-wide text-xs text-slate-500">{canViewAll ? 'Consulta global o por campus, incluidos sus registros históricos.' : 'Solo se muestran los registros de tu campus.'} Los períodos rápidos usan la fecha de Chile (America/Santiago).</p>
     </section>
 
-    <nav aria-label="Vistas de estadísticas" className="flex flex-wrap gap-2">
+    <nav aria-label="Vistas de estadísticas" className="stats-wide flex flex-wrap gap-2">
       {STATS_VIEWS.filter(item => (item.id !== 'weekly' || canViewAll) && (item.id !== 'team' || canManage)).map(item => <button key={item.id} aria-pressed={tab === item.id} onClick={() => {
         if (item.id === 'operations') applyPreset('week');
         router.push(statsHref(item.slug));
@@ -458,16 +463,16 @@ export function EstadisticasClient() {
       : <>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
           <span>{totalMeetings} registros incluidos · {data.meta.days} días</span>
-          <span>{data.meta.legacyReports} registros históricos incluidos</span>
+          <span className="stats-wide">{data.meta.legacyReports} registros históricos incluidos</span>
           {data.meta.excludedReports > 0 && <span className="text-amber-800">{data.meta.excludedReports} {data.meta.excludedReports === 1 ? 'reporte no cuenta' : 'reportes no cuentan'}: esperan que el administrador del campus los suba</span>}
         </div>
         {(data.meta.monthOnly?.reports ?? 0) > 0 && <p role="note" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
           Incluye {number(data.meta.monthOnly.reports)} reportes históricos de los que solo se conoce el mes ({number(data.meta.monthOnly.metrics.asistencia)} asistencias). Suman en los totales, por campus, por año y por mes; no aparecen en las semanas. Solo se incluyen cuando el rango cubre el mes completo.
         </p>}
         {totalMeetings === 0 && <p role="status" className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">No hay encuentros incluidos en este período. Prueba otras fechas o revisa los filtros.</p>}
-        {data.meta.history && <p className="text-sm text-slate-600">Histórico desde 2020: incluye los reportes disponibles y aprobados hasta hoy. Los datos históricos pendientes de revisión todavía no forman parte de estos totales.</p>}
+        {data.meta.history && <p className="stats-footnote text-sm text-slate-600">Histórico desde 2020: incluye los reportes disponibles y aprobados hasta hoy. Los datos históricos pendientes de revisión todavía no forman parte de estos totales.</p>}
         {tab === 'summary' && <section aria-label="Resumen de estadísticas" className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="stats-metrics grid grid-cols-2 gap-3 xl:grid-cols-5">
             <MetricCard label="Asistencias" value={totals.asistencia} detail={number(totals.auditorio) + " de auditorio · participaciones, no personas únicas"} icon={Users} accent="#34495e" />
             <MetricCard label="Espectadores online" value={totals.espectadoresOnline} detail="Espectadores a la vez por transmisión, acumulados" icon={Wifi} accent="#45718c" />
             <MetricCard label="Decisiones de fe" value={totals.manitosTotal} detail={number(totals.manitosPresencial) + ' presenciales · ' + number(totals.manitosOnline) + ' online'} icon={Hand} accent="#059669" />
@@ -475,10 +480,11 @@ export function EstadisticasClient() {
             <MetricCard label="Personas nuevas" value={totals.nuevos ?? 0} detail={`Primera vez en el campus · ${number(totals.manitosTotal)} decisiones de fe en el período · informado en ${number(totals.nuevosReportes ?? 0)} de ${number(totalMeetings)} reportes`} icon={UserPlus} accent="#7c3aed" />
           </div>
           <ContextNotesList notes={data.notes ?? []} />
+          <ConexionPanel resumen={conexion} campusIds={country ? catalog.campuses.filter((c) => c.country === country).map((c) => c.id) : null} general={totals.nuevos ?? 0} />
           {data.comparison && <section aria-label="Comparación de períodos" className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 sm:p-5">
             <h2 className="font-bold text-slate-900">Comparado con el período anterior</h2>
             <p className="mt-1 text-sm text-slate-600">{formatDate(data.comparison.from)} — {formatDate(data.comparison.to)} · {data.meta.days} días de igual duración, inmediatamente anteriores.</p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
               <ComparisonCard label="Asistencias" current={totals.asistencia} previous={data.comparison.totals.asistencia} />
               <ComparisonCard label="Promedio por servicio" current={totals.promedioAsistencia} previous={data.comparison.totals.promedioAsistencia} />
               <ComparisonCard label="Decisiones de fe" current={totals.manitosTotal} previous={data.comparison.totals.manitosTotal} />
@@ -486,7 +492,7 @@ export function EstadisticasClient() {
             </div>
             <p className="mt-3 text-xs text-slate-600">Una variación también puede reflejar reportes faltantes. Revisa la calidad de los datos antes de interpretarla.</p>
           </section>}
-          <details className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600"><summary className="cursor-pointer font-semibold">Información complementaria</summary><p className="mt-3">Kilo de Amor: {number(totals.kiloAmorCajas)} cajas en {number(totals.kiloAmorRegistros)} registros.</p><p className="mt-2">La cobertura y los campos pendientes se consultan en Calidad de datos; los reportes faltantes, en Control de reportes.</p></details>
+          <details className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600"><summary className="cursor-pointer font-semibold max-md:-my-3 max-md:py-3">Información complementaria</summary><p className="mt-3">Kilo de Amor: {number(totals.kiloAmorCajas)} cajas en {number(totals.kiloAmorRegistros)} registros.</p><p className="mt-2">La cobertura y los campos pendientes se consultan en Calidad de datos; los reportes faltantes, en Control de reportes.</p></details>
         </section>}
         {tab === 'trends' && <section aria-label="Evolución de estadísticas" className="space-y-5">
           <div className="flex flex-wrap items-center gap-2"><span className="mr-2 text-sm text-slate-600">Agrupar por</span>{([['year', 'Año'], ['month', 'Mes'], ['week', 'Semana']] as const).map(([value, label]) => <button key={value} aria-pressed={groupBy === value} onClick={() => setGroupBy(value)} className={'rounded-xl px-4 py-2 text-sm font-semibold ' + (groupBy === value ? 'bg-emerald-700 text-white' : 'bg-white text-slate-600 border border-slate-200')}>{label}</button>)}</div>
@@ -508,7 +514,8 @@ export function EstadisticasClient() {
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{data.byCampus.filter((c) => c.country === name).map((c) => <article key={c.campusId} className="rounded-2xl border border-slate-200 bg-white p-5">
               <h4 className="font-bold text-slate-900">{c.campusName}{!c.isActive && <span className="ml-2 text-xs font-normal text-slate-500">Inactivo</span>}</h4>
               <p className="mt-1 text-xs text-slate-500">{c.metrics.encuentros + c.metrics.eventos} servicios registrados</p>
-              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">{([['Asistencias', c.metrics.asistencia], ['Promedio', c.metrics.promedioAsistencia], ['Decisiones', c.metrics.manitosTotal], ['Personas nuevas', c.metrics.nuevos ?? 0], ['Voluntarios', c.metrics.voluntarios]] as const).map(([label, value]) => <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-1 font-bold text-slate-800">{number(value)}</dd></div>)}</dl>
+              <dl className="mt-4 grid grid-cols-3 gap-3 text-sm md:grid-cols-2">{([['Asistencias', c.metrics.asistencia], ['Promedio', c.metrics.promedioAsistencia], ['Decisiones', c.metrics.manitosTotal], ['Personas nuevas', c.metrics.nuevos ?? 0], ['Voluntarios', c.metrics.voluntarios]] as const).map(([label, value]) => <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-1 font-bold text-slate-800">{number(value)}</dd></div>)}</dl>
+              <ConexionCampus resumen={conexion} campusId={c.campusId} />
               <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-600">{c.quality.total ? c.quality.completeness + '% de reportes completos' : 'Sin reportes en este período'}</p>
             </article>)}</div>
           </section>)}
@@ -594,18 +601,18 @@ export function EstadisticasClient() {
               <p className="text-xs text-gray-400">Página {page} de {pageCount}</p>
               <div className="flex gap-2">
                 <button aria-label="Página anterior" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 disabled:opacity-30">
+                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-500 disabled:opacity-30 md:h-8 md:w-8">
                   <ChevronLeft size={15} />
                 </button>
                 <button aria-label="Página siguiente" disabled={page >= pageCount} onClick={() => setPage((current) => current + 1)}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 disabled:opacity-30">
+                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-500 disabled:opacity-30 md:h-8 md:w-8">
                   <ChevronRight size={15} />
                 </button>
               </div>
             </div>
           </section>
         )}
-        <p className="flex items-center gap-2 text-xs text-slate-500"><CheckCircle2 size={14} aria-hidden="true" />Actualizado {new Date(data.meta.generatedAt).toLocaleString('es-CL')}</p>
+        <p className="stats-footnote flex items-center gap-2 text-xs text-slate-500"><CheckCircle2 size={14} aria-hidden="true" />Actualizado {new Date(data.meta.generatedAt).toLocaleString('es-CL')}</p>
       </>}
   </div>;
 }

@@ -596,7 +596,7 @@ export function NoticiasAdminClient() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap sm:gap-4">
         <div>
           <div className="flex items-center gap-2.5 mb-1">
             <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center flex-shrink-0">
@@ -659,7 +659,7 @@ export function NoticiasAdminClient() {
         </select>
 
         {/* Status filter */}
-        <div className="flex gap-1 p-1 bg-white border border-gray-200 rounded-lg flex-shrink-0">
+        <div className="flex max-w-full gap-1 overflow-x-auto p-1 bg-white border border-gray-200 rounded-lg flex-shrink-0">
           {[['all', 'Todos'], ['published', 'Publicadas'], ['draft', 'Borradores']].map(([v, l]) => (
             <button key={v} onClick={() => setStatusFilter(v)}
               className={`px-3 py-1.5 rounded text-xs font-medium transition-all ${

@@ -90,11 +90,30 @@ descargar o enviar por correo a la lista guardada.
 - Los administradores del sistema ya tienen acceso total y no aparecen para agregar.
 - El equipo de Estadísticas ve esta lista, pero no puede cambiar accesos.
 
-## 9. Problemas frecuentes
+## 9. Reporte semanal de Conexión
+
+**Estadísticas → Conexión.** El equipo de Conexión registra, una vez por semana y por campus, a las personas
+que llegaron por primera vez.
+
+1. Elige la semana. Aparecen los encuentros según los horarios del campus (los de oración no se incluyen).
+2. En cada encuentro, **Agregar persona**: quién es (hombre, mujer, joven, niño o niña) y cómo llegó. El nombre es
+   opcional. Si no llegó nadie, marca **Sin nuevos**.
+3. Completa **Paso 1**, **Paso 2** y los líderes. Los totales se suman solos.
+4. **Guardar avance** deja el reporte en curso; **Enviar reporte** lo pasa al administrador del campus, que lo
+   **sube** o lo **devuelve** con una observación. Solo lo subido aparece en Resumen y Campus.
+
+- El permiso es **Conexión → Ingresar el reporte semanal** y se asigna en Roles. Cada persona ingresa solo su campus.
+- Los nombres los ven únicamente el equipo de Conexión y el administrador del campus. El resto ve cifras.
+- «Personas nuevas» de Conexión y del reporte general son el mismo dato registrado por dos equipos: se muestran
+  juntos y la pantalla avisa si no coinciden, pero **no se suman**.
+- Cada persona cuenta en la fecha de su encuentro; Paso 1 y Paso 2, en el período que contiene el lunes de la semana.
+
+## 10. Problemas frecuentes
 
 | Problema | Qué hacer |
 | --- | --- |
 | No puedo entrar o no veo Estadísticas | Envía un pantallazo al grupo con tu correo. |
 | «Este reporte ya se registró» | Ya existe ese encuentro en esa fecha. Ábrelo o revísalo con el administrador del campus. |
+| «El reporte de Conexión aún no está habilitado» | Falta aplicar la migración `20261228180000_conexion_reports.sql`. |
 | Un reporte no aparece en los indicadores | Está **Por revisar** u **Observado**: falta que el administrador del campus lo suba. |
 | El campus no aparece en Control de reportes | Faltan sus horarios de encuentro en la configuración del campus. |

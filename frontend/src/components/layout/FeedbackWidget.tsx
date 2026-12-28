@@ -1,9 +1,12 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useSubmitFeedback } from '@/hooks/useFeedback';
 
 type FeedbackType = 'bug' | 'suggestion';
+
+/** En el teléfono el panel se abre desde el menú: el botón flotante tapaba el contenido. */
+export const OPEN_FEEDBACK_EVENT = 'arm:open-feedback';
 
 export function FeedbackWidget() {
   const [open,        setOpen]        = useState(false);
@@ -14,6 +17,12 @@ export function FeedbackWidget() {
   const [success,     setSuccess]     = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const { mutate: submit, isPending } = useSubmitFeedback();
+
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_FEEDBACK_EVENT, show);
+    return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, show);
+  }, []);
 
   function handleFile(file: File | null) {
     if (!file) return;
@@ -56,8 +65,8 @@ export function FeedbackWidget() {
       {/* Panel */}
       {open && (
         <div
-          className="fixed bottom-20 right-5 w-[360px] rounded-2xl shadow-2xl overflow-hidden z-50 flex flex-col"
-          style={{ background: '#fff', border: '1px solid #e5e7eb', maxHeight: '90vh' }}
+          className="fixed inset-x-0 bottom-0 z-[60] flex max-h-[88dvh] flex-col overflow-hidden rounded-t-2xl shadow-2xl md:inset-x-auto md:bottom-20 md:right-5 md:max-h-[calc(100dvh-100px)] md:w-[360px] md:rounded-2xl"
+          style={{ background: '#fff', border: '1px solid #e5e7eb' }}
         >
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4"
@@ -66,8 +75,8 @@ export function FeedbackWidget() {
               <p className="text-sm font-bold text-gray-900">Ayuda y sugerencias</p>
               <p className="text-xs text-gray-400 mt-0.5">Tu opinión nos ayuda a mejorar</p>
             </div>
-            <button onClick={() => setOpen(false)}
-              className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-all">
+            <button onClick={() => setOpen(false)} aria-label="Cerrar"
+              className="h-11 w-11 md:h-7 md:w-7 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-all">
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
                 strokeLinecap="round" strokeLinejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
@@ -191,7 +200,7 @@ export function FeedbackWidget() {
         onClick={() => setOpen((o) => !o)}
         title="Reportar problema o sugerencia"
         data-feedback-widget
-        className="fixed bottom-5 right-5 w-12 h-12 rounded-full shadow-lg flex items-center justify-center z-50 transition-all hover:scale-110 active:scale-95"
+        className="fixed bottom-5 right-5 hidden w-12 h-12 rounded-full shadow-lg md:flex items-center justify-center z-50 transition-all hover:scale-110 active:scale-95"
         style={{ background: open ? '#1f2937' : '#111827' }}
       >
         {open ? (

@@ -207,7 +207,7 @@ function MonthGrid({ year, month, events, birthdaysByDay, selectedDay, today, on
       {/* Cabecera días */}
       <div className="grid grid-cols-7 mb-1">
         {DAY_LABELS.map((l, i) => (
-          <span key={i} className="text-center text-[9px] font-semibold" style={{ color: 'rgba(255,255,255,0.3)' }}>
+          <span key={i} className="text-center text-[12px] font-semibold sm:text-[9px]" style={{ color: 'rgba(255,255,255,0.45)' }}>
             {l}
           </span>
         ))}
@@ -237,7 +237,7 @@ function MonthGrid({ year, month, events, birthdaysByDay, selectedDay, today, on
               key={day}
               onClick={() => isSelectable && onSelect(dateStr)}
               className={[
-                'relative flex flex-col items-center justify-center rounded-md py-0.5 transition-all',
+                'relative flex min-h-[40px] flex-col items-center justify-center rounded-md py-0.5 transition-all sm:min-h-0',
                 isSelectable ? 'cursor-pointer hover:bg-white/5' : 'cursor-default',
                 isSelected ? 'bg-indigo-600' : '',
                 isToday && !isSelected ? 'font-bold' : '',
@@ -249,7 +249,7 @@ function MonthGrid({ year, month, events, birthdaysByDay, selectedDay, today, on
                 </span>
               )}
               <span
-                className="text-[11px] leading-none"
+                className="text-[15px] leading-none sm:text-[11px]"
                 style={{
                   color: isSelected   ? '#fff'
                     : isToday         ? '#fff'
@@ -258,7 +258,7 @@ function MonthGrid({ year, month, events, birthdaysByDay, selectedDay, today, on
                 }}
               >
                 {isToday && !isSelected ? (
-                  <span className="inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px]" style={{ border: '1px solid #818CF8', color: '#fff' }}>
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[14px] sm:h-4 sm:w-4 sm:text-[10px]" style={{ border: '1px solid #818CF8', color: '#fff' }}>
                     {day}
                   </span>
                 ) : day}
@@ -755,6 +755,14 @@ export function CalendarioAnual() {
   const [year, setYear]          = useState(currentYear);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  // En el teléfono se ve un mes a la vez: doce miniaturas no se alcanzan a leer ni a tocar.
+  const [phoneMonth, setPhoneMonth] = useState(() => Number(today.slice(5, 7)) - 1);
+  function movePhoneMonth(step: number) {
+    const next = phoneMonth + step;
+    setPhoneMonth((next + 12) % 12);
+    if (next < 0 || next > 11) setYear((y) => y + step);
+    setSelectedDay(null);
+  }
 
   const { data: events = [], isLoading } = useEvents(year);
   const { data: birthdays = [] } = useBirthdays();
@@ -780,10 +788,10 @@ export function CalendarioAnual() {
 
   return (
     <>
-      <div className="rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1f1f1f' }}>
+      <div className="rounded-2xl p-3 sm:p-6" style={{ background: '#111', border: '1px solid #1f1f1f' }}>
         {/* Header */}
-        <div className="flex items-center justify-between mb-5 gap-4 flex-wrap">
-          <div>
+        <div className="flex items-center justify-between mb-3 gap-3 flex-wrap sm:mb-5 sm:gap-4">
+          <div className="hidden sm:block">
             <h2 className="text-[15px] font-bold text-white">Calendario ARM Global</h2>
             <p className="text-[12px] mt-0.5" style={{ color: 'rgba(255,255,255,0.35)' }}>Actividades y eventos de la organización</p>
           </div>
@@ -852,10 +860,14 @@ export function CalendarioAnual() {
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          <>
+          <div className="mb-2 grid grid-cols-2 gap-2 sm:hidden">
+            <button type="button" onClick={() => movePhoneMonth(-1)} className="flex min-h-[44px] items-center justify-center gap-1 rounded-lg bg-white/10 text-sm font-semibold text-white">← {MONTH_NAMES[(phoneMonth + 11) % 12]}</button>
+            <button type="button" onClick={() => movePhoneMonth(1)} className="flex min-h-[44px] items-center justify-center gap-1 rounded-lg bg-white/10 text-sm font-semibold text-white">{MONTH_NAMES[(phoneMonth + 1) % 12]} →</button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {Array.from({ length: 12 }).map((_, m) => (
-              <MonthGrid
-                key={m}
+              <div key={m} className={m === phoneMonth ? '' : 'max-sm:hidden'}><MonthGrid
                 year={year}
                 month={m}
                 events={events}
@@ -863,9 +875,10 @@ export function CalendarioAnual() {
                 selectedDay={selectedDay}
                 today={today}
                 onSelect={handleSelectDay}
-              />
+              /></div>
             ))}
           </div>
+          </>
         )}
 
         {/* Leyenda */}
@@ -980,10 +993,10 @@ export function CalendarioResumenMes() {
 
   return (
     <>
-      <div className="rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1f1f1f' }}>
+      <div className="rounded-2xl p-3 sm:p-6" style={{ background: '#111', border: '1px solid #1f1f1f' }}>
         {/* Header */}
-        <div className="flex items-center justify-between mb-5 gap-4 flex-wrap">
-          <div>
+        <div className="flex items-center justify-between mb-3 gap-3 flex-wrap sm:mb-5 sm:gap-4">
+          <div className="hidden sm:block">
             <h2 className="text-[15px] font-bold text-white">Calendario ARM Global</h2>
             <p className="text-[12px] mt-0.5" style={{ color: 'rgba(255,255,255,0.35)' }}>{MONTH_NAMES[currentMonth]} {currentYear}</p>
           </div>
@@ -1007,7 +1020,7 @@ export function CalendarioResumenMes() {
             {/* Ver calendario completo */}
             <Link
               href="/dashboard/calendario"
-              className="flex items-center gap-1.5 text-[12px] font-medium px-3 py-1.5 rounded-lg transition-all hover:bg-white/5 hover:text-white"
+              className="flex items-center gap-1.5 text-[12px] font-medium px-3 py-1.5 max-md:min-h-[44px] rounded-lg transition-all hover:bg-white/5 hover:text-white"
               style={{ color: 'rgba(255,255,255,0.4)', border: '1px solid #2a2a2a' }}
             >
               Ver calendario completo

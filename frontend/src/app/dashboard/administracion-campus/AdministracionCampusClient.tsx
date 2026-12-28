@@ -102,20 +102,20 @@ export function AdministracionCampusClient() {
   return (
     <div className="max-w-6xl mx-auto space-y-7">
       {/* Encabezado del módulo */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-black via-neutral-950 to-neutral-800 px-6 py-8 font-sans shadow-xl shadow-neutral-300/60 sm:px-9 sm:py-10">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-black via-neutral-950 to-neutral-800 px-5 py-5 font-sans sm:py-8 shadow-xl shadow-neutral-300/60 sm:px-9 sm:py-10">
         <div className="absolute -right-20 -top-28 h-64 w-64 rounded-full bg-white/[0.08] blur-3xl" />
         <div className="absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-neutral-400/10 blur-3xl" />
         <div className="relative flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <p className="mb-3 text-sm font-bold text-emerald-400">Operación de campus</p>
-            <h1 className="text-3xl font-bold leading-tight tracking-normal text-white sm:text-4xl">
+            <p className="mb-3 hidden text-sm font-bold text-emerald-400 sm:block">Operación de campus</p>
+            <h1 className="text-2xl font-bold leading-tight tracking-normal text-white sm:text-4xl">
               Administración de Campus
             </h1>
-            <p className="mt-3 max-w-xl text-sm font-medium leading-relaxed text-neutral-300">
+            <p className="mt-3 hidden max-w-xl text-sm font-medium leading-relaxed text-neutral-300 sm:block">
               Consulta y administra las rotaciones semanales de administradores y líderes de voluntarios.
             </p>
           </div>
-          <div className="flex items-center gap-3 self-start rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 backdrop-blur-sm lg:self-auto">
+          <div className="hidden sm:flex items-center gap-3 self-start rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 backdrop-blur-sm lg:self-auto">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300">
               <CampusIcon />
             </span>

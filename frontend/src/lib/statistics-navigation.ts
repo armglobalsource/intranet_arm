@@ -16,7 +16,26 @@ export type StatsView = typeof STATS_VIEWS[number]['id'];
 export function statsViewPermission(id: StatsView) {
   return id === 'weekly' ? 'estadisticas:viewAll' : id === 'team' ? 'estadisticas:manage' : 'estadisticas:view';
 }
+/** Reporte de Conexión: lo ingresa su equipo, lo revisa el administrador y lo consulta quien ve Estadísticas. */
+export const CONEXION_HREF = `${STATS_ROOT}/conexion`;
+export const canOpenConexion = (allowed: (permission: string) => boolean) => ['conexion:report', 'encuentros:review', 'estadisticas:view', 'estadisticas:viewAll'].some(allowed);
 export function statsHref(slug: string) { return slug ? `${STATS_ROOT}/${slug}` : STATS_ROOT; }
+/** Secciones del módulo en el teléfono, en orden de uso diario y según permisos. */
+export function statsSections(allowed: (permission: string) => boolean) {
+  const reports = allowed('encuentros:create') || allowed('encuentros:review');
+  const view = (id: StatsView) => {
+    const item = STATS_VIEWS.find(v => v.id === id)!;
+    return { href: statsHref(item.slug), label: item.label, show: allowed(statsViewPermission(id)) || (id === 'operations' && reports) };
+  };
+  return [
+    view('summary'),
+    { href: `${STATS_ROOT}/registrar`, label: 'Registrar', show: allowed('encuentros:create') },
+    { href: CONEXION_HREF, label: 'Conexión', show: canOpenConexion(allowed) },
+    view('operations'),
+    { href: `${STATS_ROOT}/revisar`, label: 'Revisar', show: allowed('encuentros:review') },
+    ...(['weekly', 'campuses', 'trends', 'records', 'projections', 'quality', 'team', 'manual'] as const).map(view),
+  ].filter(section => section.show).map(({ href, label }) => ({ href, label }));
+}
 export function statsView(pathname: string) {
   return STATS_VIEWS.find(view => statsHref(view.slug) === pathname) ?? STATS_VIEWS[0];
 }

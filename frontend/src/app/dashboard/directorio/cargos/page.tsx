@@ -551,7 +551,7 @@ export default function CargosPage() {
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="stack-table w-full">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
                   {['Cargo', 'Estado', 'Acciones'].map((h) => (

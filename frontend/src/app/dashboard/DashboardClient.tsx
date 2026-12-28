@@ -219,8 +219,8 @@ export function DashboardClient() {
     : '?';
 
   return (
-    <div className="dashboard-home min-h-screen -m-6 px-4 py-6 sm:px-6 lg:px-8" style={{ background: '#f8f5f2' }}>
-      <div className="space-y-5 max-w-6xl mx-auto">
+    <div className="dashboard-home min-h-full -m-4 md:-m-6 px-4 py-5 md:min-h-screen md:py-6 sm:px-6 lg:px-8" style={{ background: '#f8f5f2' }}>
+      <div className="mx-auto flex max-w-6xl flex-col gap-5">
 
         {/* Identidad compacta + bienvenida */}
         <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -228,13 +228,13 @@ export function DashboardClient() {
             <h1 className="text-2xl font-bold tracking-tight text-[#1f1e1e] leading-tight">
               Bienvenido a casa{firstName ? `, ${firstName}` : ''}
             </h1>
-            <p className="text-sm mt-1 text-[#625c57]">
+            <p className="mt-1 hidden text-sm text-[#625c57] md:block">
               Revisa tus pendientes y encuentra lo que necesitas para servir esta semana.
             </p>
           </div>
 
           <Link href="/dashboard/perfil"
-            className="flex items-center gap-2.5 pl-2 pr-3.5 py-2 rounded-lg transition-all hover:border-[#b1a9a2] flex-shrink-0"
+            className="hidden md:flex items-center gap-2.5 pl-2 pr-3.5 py-2 rounded-lg transition-all hover:border-[#b1a9a2] flex-shrink-0"
             style={{ background: '#fff', border: '1px solid #e3e0de' }}>
             {user?.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -256,18 +256,19 @@ export function DashboardClient() {
           </Link>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-sm text-[#6c6864]">
+        <div className="hidden flex-wrap items-center gap-2 text-sm text-[#6c6864] md:flex">
           <span className="rounded-full border border-[#e3e0de] bg-[#f7f3ef] px-3 py-1.5">Mi campus: <strong className="text-[#242221]">{user?.campus?.name ?? 'Sin asignar'}</strong></span>
           <Link href="/dashboard/perfil" className="px-2 py-2 underline underline-offset-4 hover:text-[#373534]">Ver mi perfil</Link>
         </div>
 
-        <BirthdayPanel />
+        {/* En el teléfono primero va lo pendiente; los cumpleaños, justo después. */}
+        <div className="max-md:order-1"><BirthdayPanel /></div>
 
         <section aria-labelledby="pending-heading" className="space-y-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-emerald-800">Tu semana, en orden</p>
-            <h2 id="pending-heading" className="mt-1 text-xl font-bold text-[#242221]">Mis pendientes</h2>
-            <p className="mt-1 text-sm text-[#6c6864]">Accesos directos según tus permisos y tus fichas.</p>
+            <p className="hidden text-xs font-semibold uppercase tracking-widest text-emerald-800 md:block">Tu semana, en orden</p>
+            <h2 id="pending-heading" className="text-lg md:mt-1 md:text-xl font-bold text-[#242221]">Mis pendientes</h2>
+            <p className="mt-1 hidden text-sm text-[#6c6864] md:block">Accesos directos según tus permisos y tus fichas.</p>
           </div>
           <PendingUsersBanner enabled={can('users:edit')} />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -298,9 +299,9 @@ export function DashboardClient() {
           </div>
         </section>
 
-        <h2 className="text-lg font-semibold text-[#242221]">Mi espacio</h2>
+        <h2 className="text-lg font-semibold text-[#242221] max-md:order-2">Mi espacio</h2>
         {/* Tarjetas de stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4 max-md:order-2">
           {/* Mis fichas */}
           <Card href="/dashboard/mis-fichas" className="p-5 flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl flex-shrink-0 flex items-center justify-center" style={{ background: 'rgba(99,102,241,0.15)' }}>
@@ -380,15 +381,15 @@ export function DashboardClient() {
         </div>
 
         {/* Noticias */}
-        <NoticiasPanel
+        <div className="max-md:order-3"><NoticiasPanel
           campusName={user?.campus?.name}
           noticiasGlobal={noticiasGlobal}
           noticiasCampus={noticiasCampus}
           loadingGlobal={loadingGlobal}
           loadingCampus={loadingCampus}
-        />
+        /></div>
 
-        <CalendarioResumenMes />
+        <div className="max-md:order-4"><CalendarioResumenMes /></div>
       </div>
     </div>
   );

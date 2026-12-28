@@ -489,13 +489,13 @@ export default function PerfilPage() {
     : null;
 
   return (
-    <div className="min-h-screen" style={{ background: '#0a0a0a' }}>
+    <div className="-m-4 min-h-full md:m-0 md:min-h-screen" style={{ background: '#0a0a0a' }}>
 
       {/* ── Header / Hero ── */}
       <div className="relative">
         {/* Banner con breadcrumb y estado */}
-        <div className="relative h-28 w-full" style={{ background: 'linear-gradient(135deg, #1a1030 0%, #0f1a2e 50%, #131211 100%)' }}>
-          <div className="absolute inset-x-0 top-0 px-8 pt-4 flex items-center justify-between">
+        <div className="relative h-20 w-full md:h-28" style={{ background: 'linear-gradient(135deg, #1a1030 0%, #0f1a2e 50%, #131211 100%)' }}>
+          <div className="absolute inset-x-0 top-0 px-4 pt-2 md:px-8 md:pt-4 flex items-center justify-between">
             <Link href="/dashboard"
               className="inline-flex items-center gap-1.5 text-[12px] transition-colors"
               style={{ color: 'rgba(255,255,255,0.35)' }}
@@ -511,8 +511,8 @@ export default function PerfilPage() {
           </div>
         </div>
 
-        <div className="px-8 pb-6">
-          <div className="flex items-start gap-5">
+        <div className="px-4 pb-5 md:px-8 md:pb-6">
+          <div className="flex items-start gap-4 md:gap-5">
             {/* Avatar flotando sobre el banner */}
             <div className="relative group flex-shrink-0 -mt-11">
               <Avatar avatarUrl={user.avatarUrl} initials={initials} size={22} />
@@ -547,7 +547,7 @@ export default function PerfilPage() {
                 </h1>
                 {user.role?.name && <Badge label={user.role.name} color="indigo" />}
               </div>
-              <p className="text-[13px]" style={{ color: 'rgba(255,255,255,0.4)' }}>{user.email}</p>
+              <p className="break-words text-[13px]" style={{ color: 'rgba(255,255,255,0.6)' }}>{user.email}</p>
               {avatarError && <p className="text-[11px] mt-1.5 text-red-400">{avatarError}</p>}
             </div>
           </div>
@@ -557,7 +557,7 @@ export default function PerfilPage() {
       </div>
 
       {/* ── Contenido: 3 paneles principales ── */}
-      <div className="px-8 py-7 grid grid-cols-1 lg:grid-cols-3 gap-5 max-w-6xl">
+      <div className="px-3 py-4 md:px-8 md:py-7 grid grid-cols-1 lg:grid-cols-3 gap-5 max-w-6xl">
 
         {/* Panel 1 — Información personal */}
         <SectionCard title="Información personal" icon={
@@ -676,7 +676,7 @@ export default function PerfilPage() {
               <div className="flex items-center justify-between mb-0.5">
                 <p className="text-[10px] font-medium" style={{ color: 'rgba(255,255,255,0.3)' }}>Campus</p>
                 {!editingCampus && (
-                  <button onClick={startEditCampus} className="text-[10px] font-medium text-white/30 hover:text-white/60 transition-colors">
+                  <button onClick={startEditCampus} className="text-[10px] font-medium text-white/30 hover:text-white/60 transition-colors max-md:-my-2 max-md:-mr-2 max-md:min-h-[44px] max-md:px-2 max-md:text-[13px] max-md:text-white/70">
                     Cambiar
                   </button>
                 )}
@@ -707,7 +707,7 @@ export default function PerfilPage() {
               <div className="flex items-center justify-between mb-0.5">
                 <p className="text-[10px] font-medium" style={{ color: 'rgba(255,255,255,0.3)' }}>En la organización desde</p>
                 {!editingMemberSince && (
-                  <button onClick={startEditMemberSince} className="text-[10px] font-medium text-white/30 hover:text-white/60 transition-colors">
+                  <button onClick={startEditMemberSince} className="text-[10px] font-medium text-white/30 hover:text-white/60 transition-colors max-md:-my-2 max-md:-mr-2 max-md:min-h-[44px] max-md:px-2 max-md:text-[13px] max-md:text-white/70">
                     Cambiar
                   </button>
                 )}
@@ -779,7 +779,7 @@ export default function PerfilPage() {
               <div className="flex items-center justify-between mb-0.5">
                 <p className="text-[10px] font-medium" style={{ color: 'rgba(255,255,255,0.3)' }}>Correo</p>
                 {!editingEmail && (
-                  <button onClick={startEditEmail} className="text-[10px] font-medium text-white/30 hover:text-white/60 transition-colors">
+                  <button onClick={startEditEmail} className="text-[10px] font-medium text-white/30 hover:text-white/60 transition-colors max-md:-my-2 max-md:-mr-2 max-md:min-h-[44px] max-md:px-2 max-md:text-[13px] max-md:text-white/70">
                     Cambiar
                   </button>
                 )}
@@ -991,7 +991,7 @@ export default function PerfilPage() {
               {isAdmin && (
                 <div className="pt-4">
                   <Link href="/dashboard/bienvenida/admin"
-                    className="flex items-center gap-1.5 w-fit px-3.5 py-1.5 rounded-lg text-[12px] font-medium text-white/50 hover:text-white transition-all"
+                    className="flex items-center gap-1.5 w-fit px-3.5 py-1.5 max-md:min-h-[44px] rounded-lg text-[12px] font-medium text-white/50 hover:text-white transition-all"
                     style={{ background: '#1a1a1a', border: '1px solid #2a2a2a' }}>
                     <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />

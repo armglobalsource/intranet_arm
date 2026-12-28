@@ -479,7 +479,7 @@ export function MisFichasClient() {
             className="input pl-9"
           />
         </div>
-        <div className="flex gap-1 p-1 bg-white border border-gray-200 rounded-lg flex-shrink-0">
+        <div className="flex max-w-full gap-1 overflow-x-auto p-1 bg-white border border-gray-200 rounded-lg flex-shrink-0">
           {(['all', 'draft', 'in_progress', 'complete'] as StatusFilter[]).map((s) => (
             <button
               key={s}

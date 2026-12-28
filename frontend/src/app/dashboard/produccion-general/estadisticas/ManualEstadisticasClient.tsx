@@ -15,6 +15,7 @@ const SECTIONS = [
   ['pendientes', 'Poblar reportes pendientes'], ['corregir', 'Corregir un dato aprobado'], ['notas', 'Notas de contexto'],
   ['indicadores', 'Leer los indicadores'], ['semanal', 'Reporte semanal'], ['equipo', 'Administrar el equipo'],
   ['rutina', 'Rutina semanal'], ['problemas', 'Problemas frecuentes'],
+  ['conexion', 'Reporte de Conexión'],
 ] as const;
 
 const h2 = 'scroll-mt-24 text-xl font-bold text-slate-900';
@@ -25,9 +26,9 @@ const ul = 'list-disc space-y-1.5 pl-5';
 function Table({ head, rows }: { head: string[]; rows: (string | JSX.Element)[][] }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200">
-      <table className="w-full min-w-[520px] text-left text-sm">
+      <table className="stats-manual-table w-full min-w-[520px] text-left text-sm">
         <thead className="bg-slate-50 text-xs font-semibold text-slate-600"><tr>{head.map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead>
-        <tbody className="divide-y divide-slate-100">{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={`px-3 py-2 align-top ${j === 0 ? 'font-semibold text-slate-900' : ''}`}>{c}</td>)}</tr>)}</tbody>
+        <tbody className="divide-y divide-slate-100">{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} data-label={head[j]} className={`px-3 py-2 align-top ${j === 0 ? 'font-semibold text-slate-900' : ''}`}>{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
@@ -267,6 +268,19 @@ export function ManualEstadisticasClient() {
           ['Proyecciones dice «Sin estimación disponible»', 'Faltan reportes en las últimas 8 semanas: complétalos en Control de reportes'],
           ['Una cifra aprobada está mal', 'Registros → Corregir (sección 5)'],
         ]} />
+      </section>
+
+      <section id="conexion" aria-labelledby="conexion-t" className={card}>
+        <h2 id="conexion-t" className={h2}>12. Reporte de Conexión</h2>
+        <p>En {go('conexion', 'Conexión')}, el equipo de cada campus registra una vez por semana a las personas que llegaron por primera vez.</p>
+        <ol className={ol}>
+          <li>Elige la semana. Aparecen los encuentros del campus, sin los de oración.</li>
+          <li>En cada encuentro, <strong>Agregar persona</strong>: quién es y cómo llegó. El nombre es opcional. Si no llegó nadie, marca <strong>Sin nuevos</strong>.</li>
+          <li>Completa <strong>Paso 1</strong>, <strong>Paso 2</strong> y los líderes. Los totales se suman solos.</li>
+          <li><strong>Guardar avance</strong> permite seguir después. <strong>Enviar reporte</strong> lo pasa al administrador del campus, que lo sube o lo devuelve con una observación.</li>
+        </ol>
+        <p>Solo lo subido aparece en Resumen y Campus. Las personas nuevas de Conexión y las del reporte general son el mismo dato registrado por dos equipos: se comparan, no se suman.</p>
+        <p>Los nombres solo los ven el equipo de Conexión y el administrador del campus.</p>
       </section>
     </article>
   );

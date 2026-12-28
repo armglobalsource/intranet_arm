@@ -16,6 +16,8 @@
     --text-secondary: #656260;
     --text-muted: #8f8f8f;
     --focus-ring: #e17b5f;
+    /* Alto de la barra inferior del teléfono: el contenido se detiene justo encima. */
+    --mobile-nav-h: calc(60px + env(safe-area-inset-bottom, 0px));
   }
   * { border-color: var(--border-default); }
   body {
@@ -111,4 +113,27 @@
   .card {
     @apply bg-white rounded-xl border border-gray-200 shadow-sm;
   }
+}
+
+/* ── Teléfono: reglas comunes a todas las pantallas ─────────────────────────
+   Las fichas técnicas quedan fuera: su hoja tiene medidas propias. */
+@media screen and (max-width: 767px) {
+  body { -webkit-tap-highlight-color: transparent; }
+  input, select, textarea { min-width: 0; max-width: 100%; }
+  /* Bajo 16px el iPhone acerca la pantalla al tocar un campo y descuadra la vista. */
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), select, textarea):not(.ficha-doc-root *, .ficha-paper-viewer *) { font-size: 16px; }
+  main :is(.input, select):not(.ficha-doc-root *) { min-height: 44px; }
+  .btn-primary, .btn-secondary { min-height: 44px; }
+  /* Botones de texto y de ícono con espacio para el pulgar. */
+  main button:is([class*='px-2.5'], [class*='px-3'], [class*='px-4'], [class*='px-5']):not(.ficha-doc-root *) { min-height: 40px; }
+  main button:is([class~='w-7'][class~='h-7'], [class~='w-8'][class~='h-8']):not(.ficha-doc-root *) { width: 40px; height: 40px; }
+  main a[class~='inline-flex'][class~='gap-1.5']:not(.ficha-doc-root *) { min-height: 40px; }
+
+  /* Tablas de administración: cada fila es una ficha, sin desplazar hacia el lado. */
+  .stack-table, .stack-table tbody { display: block; }
+  .stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stack-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px 16px; }
+  .stack-table td { display: block; min-width: 0; max-width: 100%; padding: 0; }
+  .stack-table td:first-child, .stack-table td[colspan] { flex: 1 1 100%; }
+  .stack-table td:last-child:not(:first-child) { margin-left: auto; }
 }

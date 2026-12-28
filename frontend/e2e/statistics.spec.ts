@@ -112,7 +112,7 @@ test('vista clara en escritorio y móvil', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Resumen de estadísticas' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/stats-mobile.png' });
-  await page.getByRole('navigation', { name: 'Vistas de estadísticas' }).getByRole('button', { name: 'Registros', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Secciones de Estadísticas' }).getByRole('link', { name: 'Registros', exact: true }).click();
   await expect(page.locator('.stats-records-table tbody tr')).toHaveCount(3);
   await page.locator('.stats-records-table tbody tr').first().scrollIntoViewIfNeeded();
   expect(await page.locator('.stats-records-table').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -191,4 +191,16 @@ test('el grupo lleva al control cuando el usuario solo tiene permiso para regist
   const nav = page.getByRole('navigation', { name: 'Navegación principal' });
   await expect(nav.getByRole('link', { name: 'Estadísticas', exact: true })).toHaveAttribute('href', '/dashboard/produccion-general/estadisticas/operacion');
   expect(requests.length).toBe(0);
+});
+
+test('Conexión aparece junto al reporte general de cada campus, sin sumarse', async ({ page }) => {
+  await fixture(page);
+  const totales = { nuevos: 6, grupos: { hombre: 3, mujer: 2, joven: 0, nino: 1 }, vias: { amigos_familia: 2, redes_sociales: 1, grupo_pequeno: 1, regalo_mil_sonrisas: 2, otro: 0 }, paso1: 5, paso2: 0 };
+  await page.route('**/api/v1/conexion/resumen**', (route) => route.fulfill({ json: { habilitado: true, totales, campus: [{ campusId: 1, reportes: 1, totales }] } }));
+  await page.reload();
+  const panel = page.getByRole('region', { name: 'Equipo de Conexión' });
+  await expect(panel).toContainText('Personas nuevas6');
+  await expect(panel).toContainText('no los sumes');
+  await page.getByRole('navigation', { name: 'Vistas de estadísticas' }).getByRole('button', { name: 'Campus', exact: true }).click();
+  await expect(page.getByText('Conexión: 6 personas nuevas · Paso 1: 5 · Paso 2: 0')).toHaveCount(1);
 });

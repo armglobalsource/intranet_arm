@@ -181,7 +181,7 @@ for (const width of [393, 1280]) {
     await page.goto('/dashboard/produccion-general/estadisticas/manual');
     await expect(page.getByRole('heading', { name: 'Manual de Estadísticas 2027' })).toBeVisible();
     const toc = page.getByRole('navigation', { name: 'Contenido del manual' });
-    await expect(toc.getByRole('link')).toHaveCount(11);
+    await expect(toc.getByRole('link')).toHaveCount(12);
     await toc.getByRole('link', { name: '5. Corregir un dato aprobado' }).click();
     await expect(page.getByRole('heading', { name: '5. Corregir un dato ya aprobado' })).toBeInViewport();
     await expect(page.getByRole('img', { name: /solo cuando el administrador del campus lo aprueba/ })).toBeVisible();

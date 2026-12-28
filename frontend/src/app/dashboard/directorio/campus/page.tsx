@@ -780,7 +780,7 @@ export default function CampusPage() {
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="stack-table w-full">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
                   {['Campus', 'Horarios', 'Pastores', 'Contacto', 'Estado', 'Acciones'].map((h) => (

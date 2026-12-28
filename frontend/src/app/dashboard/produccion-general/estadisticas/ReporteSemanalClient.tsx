@@ -95,7 +95,7 @@ export function ReporteSemanalClient() {
   return <div className="stats-control weekly-report mx-auto max-w-6xl space-y-4 pb-8">
     <header className="stats-control-header">
       <div><p className="stats-eyebrow">ESTADÍSTICAS</p><h1>Reporte semanal</h1><p>Se arma solo con los reportes de los campus. Revisa los pendientes y la vista previa; al final puedes enviarlo por correo.</p></div>
-      <div className="stats-control-actions">
+      <div className="stats-control-actions stats-wide">
         <Link href={`${STATS_ROOT}/operacion`}>Control de reportes</Link>
       </div>
     </header>

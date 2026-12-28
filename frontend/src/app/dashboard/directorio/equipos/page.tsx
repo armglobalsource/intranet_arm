@@ -451,7 +451,7 @@ export default function EquiposPage() {
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="stack-table w-full">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
                   {['Equipo', 'Área', 'Miembros', 'Estado', 'Acciones'].map((h) => (

@@ -49,7 +49,7 @@ export function ControlReportesClient() {
     <header className="stats-control-header">
       <div><p className="stats-eyebrow">ESTADÍSTICAS</p><h1>Control de reportes</h1><p>Lo que falta, lo que requiere revisión y lo que ya está aprobado.</p></div>
       <div className="stats-control-actions">
-        <Link href={STATS_ROOT}>Ver indicadores</Link>
+        <Link className="stats-wide" href={STATS_ROOT}>Ver indicadores</Link>
         {canRegister && <Link className="stats-primary" href={`${STATS_ROOT}/registrar`}><Plus size={16} aria-hidden="true"/>Nuevo reporte</Link>}
       </div>
     </header>
