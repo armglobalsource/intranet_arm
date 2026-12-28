@@ -18,7 +18,7 @@ export function statsViewPermission(id: StatsView) {
 }
 /** Reporte de Conexión: lo ingresa su equipo, lo revisa el administrador y lo consulta quien ve Estadísticas. */
 export const CONEXION_HREF = `${STATS_ROOT}/conexion`;
-export const canOpenConexion = (allowed: (permission: string) => boolean) => ['conexion:report', 'encuentros:review', 'estadisticas:view', 'estadisticas:viewAll'].some(allowed);
+export const canOpenConexion = (allowed: (permission: string) => boolean) => ['conexion:report', 'conexion:review', 'encuentros:review', 'estadisticas:view', 'estadisticas:viewAll'].some(allowed);
 export function statsHref(slug: string) { return slug ? `${STATS_ROOT}/${slug}` : STATS_ROOT; }
 /** Secciones del módulo en el teléfono, en orden de uso diario y según permisos. */
 export function statsSections(allowed: (permission: string) => boolean) {

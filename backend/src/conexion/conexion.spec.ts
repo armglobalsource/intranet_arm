@@ -4,6 +4,7 @@ import { validateSync } from 'class-validator';
 import { ConexionService } from './conexion.service';
 import { encuentrosDeSemana, problema, totales, type EncuentroConexion } from './conexion.report';
 import { GuardarConexionDto } from './dto/conexion.dto';
+import { canReview } from '../encuentros/encuentros.review';
 import { PERMISSION_CATALOG } from '../common/permissions';
 
 const campus = { id: 5, name: 'Campus Demo', isActive: true, adminIds: [90], schedules: [
@@ -94,7 +95,7 @@ describe('permisos por campus', () => {
     const { service, state, notifications } = setup();
     await service.guardar(team, dto() as any);
     expect(state.writes[0][1].slice(0, 4)).toEqual([5, LUNES, 'enviado', full.lideres]);
-    expect(notifications.createForCampusPermission).toHaveBeenCalledWith(5, 'encuentros:review', [90], expect.objectContaining({ link: expect.stringContaining('semana=2026-12-21') }));
+    expect(notifications.createForCampusPermission).toHaveBeenCalledWith(5, ['encuentros:review', 'conexion:review'], [90], expect.objectContaining({ link: expect.stringContaining('semana=2026-12-21') }));
     // Los avisos no llevan nombres de personas nuevas.
     expect(JSON.stringify(notifications.createForCampusPermission.mock.calls)).not.toContain('Persona');
     await expect(service.guardar(team, dto({ campusId: 6 }) as any)).rejects.toThrow('No puedes ingresar');
@@ -139,9 +140,18 @@ describe('flujo y convivencia con el reporte general', () => {
     expect(state.writes).toHaveLength(0);
   });
 
+  it('«Aprobar Conexión» revisa solo su campus y no da nada en los reportes generales', async () => {
+    const lead = { ...team, sub: 8, permissions: ['conexion:report', 'conexion:review'] };
+    const { service } = setup(row({ status: 'enviado' }));
+    expect((await service.semana(lead, undefined, '2026-12-21')).puede).toEqual({ editar: true, revisar: true, nombres: true });
+    await service.revisar(lead, ID, 3, null);
+    await expect(service.revisar({ ...lead, campusId: 6 }, ID, 3, null)).rejects.toThrow('Solo quien aprueba');
+    expect(canReview(lead, { id: 5, adminIds: [] })).toBe(false);
+  });
+
   it('solo el administrador del campus sube o devuelve lo que está por revisar', async () => {
     const { service, state, notifications } = setup(row({ status: 'enviado' }));
-    for (const user of [team, stats]) await expect(service.revisar(user, ID, 3, null)).rejects.toThrow('Solo el administrador');
+    for (const user of [team, stats]) await expect(service.revisar(user, ID, 3, null)).rejects.toThrow('Solo quien aprueba');
     await service.revisar(admin, ID, 3, null);
     expect(state.writes[0][1]).toEqual([ID, 3, 'subido', null, 90]);
     await service.revisar(admin, ID, 3, 'Falta el jueves');

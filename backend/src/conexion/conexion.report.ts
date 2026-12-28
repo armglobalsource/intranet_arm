@@ -29,8 +29,12 @@ export function canReport(user: RecordUser, campus: { id: number | string }): bo
   const perms = user.permissions ?? [];
   return perms.includes('*') || (hasPermission(perms, 'conexion:report') && own(user, campus.id));
 }
+/** Aprueba el reporte: el administrador del campus o quien tiene «Aprobar los reportes de Conexión», solo en su campus. */
+export function canApprove(user: RecordUser, campus: { id: number | string; adminIds?: unknown }): boolean {
+  return canReview(user, campus) || (hasPermission(user.permissions ?? [], 'conexion:review') && own(user, campus.id));
+}
 /** Nombres y detalles son datos personales: solo el equipo de Conexión y el administrador del campus. */
-export const canSeeNames = (user: RecordUser, campus: { id: number | string; adminIds?: unknown }) => canReport(user, campus) || canReview(user, campus);
+export const canSeeNames = (user: RecordUser, campus: { id: number | string; adminIds?: unknown }) => canReport(user, campus) || canApprove(user, campus);
 /** Cifras: además, quien ve las estadísticas de ese campus o de todos. */
 export function canSeeTotals(user: RecordUser, campus: { id: number | string; adminIds?: unknown }): boolean {
   const perms = user.permissions ?? [];
@@ -38,9 +42,9 @@ export function canSeeTotals(user: RecordUser, campus: { id: number | string; ad
 }
 /** Igual que en los encuentros: lo subido solo lo modifica quien revisa. Devuelve el motivo, o null si puede. */
 export function editDenied(user: RecordUser, campus: CampusConexion, estado: EstadoConexion | null): string | null {
-  if (canReview(user, campus)) return null;
+  if (canApprove(user, campus)) return null;
   if (!canReport(user, campus)) return 'No puedes ingresar el reporte de Conexión de este campus';
-  if (estado === 'subido') return 'Este reporte ya fue subido; solo el administrador del campus puede modificarlo';
+  if (estado === 'subido') return 'Este reporte ya fue subido; solo quien aprueba en el campus puede modificarlo';
   return null;
 }
 

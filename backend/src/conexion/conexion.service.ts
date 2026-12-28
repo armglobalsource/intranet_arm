@@ -3,13 +3,13 @@ import { ArmRecordStore } from '../common/database/arm-record-store';
 import { DatabaseService } from '../common/database/database.service';
 import { PostgresCampusService } from '../campus/postgres-campus.service';
 import { nowInSantiago } from '../encuentros/encuentros.pending';
-import { canReview, estadoDe } from '../encuentros/encuentros.review';
+import { estadoDe } from '../encuentros/encuentros.review';
 import type { RecordUser } from '../encuentros/encuentros.scope';
 import { shiftDay, validDay } from '../estadisticas/statistics-range';
 import { mondayOf } from '../estadisticas/weekly-report';
 import { PostgresNotificationsService } from '../notifications/postgres-notifications.service';
 import {
-  canSeeNames, canSeeTotals, editDenied, encuentrosDeSemana, mismoEncuentro, normalizar, problema, sinNombres, sinTotales, sumar, totales,
+  canApprove, canSeeNames, canSeeTotals, editDenied, encuentrosDeSemana, mismoEncuentro, normalizar, problema, sinNombres, sinTotales, sumar, totales,
   type CampusConexion, type EstadoConexion, type EncuentroConexion, type TotalesConexion,
 } from './conexion.report';
 import type { GuardarConexionDto } from './dto/conexion.dto';
@@ -91,7 +91,7 @@ export class ConexionService {
         const r = generales.find((g) => g.tipo !== 'evento' && g.fechaPrecision !== 'mes' && mismoEncuentro(e, g));
         return { fecha: e.fecha, encuentro: e.encuentro, nuevos: typeof r?.nuevos === 'number' ? r.nuevos : null, estado: r ? estadoDe(r) : null };
       }),
-      puede: { editar: !editDenied(user, campus, reporte?.estado ?? null), revisar: canReview(user, campus), nombres },
+      puede: { editar: !editDenied(user, campus, reporte?.estado ?? null), revisar: canApprove(user, campus), nombres },
     };
   }
 
@@ -107,7 +107,7 @@ export class ConexionService {
       const campus = campuses.find((c) => c.id === r.campusId)!;
       if (r.estado !== 'subido' && !canSeeNames(user, campus)) return [];
       const t = totales(r);
-      return [{ id: r.id, campusId: r.campusId, campus: campus.name, semana: r.semana, hasta: shiftDay(r.semana, 6), estado: r.estado, nuevos: t.nuevos, paso1: t.paso1, paso2: t.paso2, porRevisar: r.estado === 'enviado' && canReview(user, campus) }];
+      return [{ id: r.id, campusId: r.campusId, campus: campus.name, semana: r.semana, hasta: shiftDay(r.semana, 6), estado: r.estado, nuevos: t.nuevos, paso1: t.paso1, paso2: t.paso2, porRevisar: r.estado === 'enviado' && canApprove(user, campus) }];
     });
   }
 
@@ -170,7 +170,7 @@ export class ConexionService {
     if (!result.rows[0]) throw new ConflictException('Otra persona guardó cambios en este reporte. Recarga para verlos antes de continuar');
 
     if (nuevoEnvio) {
-      await this.notify(() => this.notifications?.createForCampusPermission(dto.campusId, 'encuentros:review', (campus.adminIds as number[]) ?? [], {
+      await this.notify(() => this.notifications?.createForCampusPermission(dto.campusId, ['encuentros:review', 'conexion:review'], (campus.adminIds as number[]) ?? [], {
         title: 'Reporte de Conexión por revisar',
         body: `La semana del ${semana} al ${shiftDay(semana, 6)} (${campus.name}) espera tu revisión.`,
         link: `${LINK}?semana=${semana}&campus=${campus.id}`,
@@ -187,7 +187,7 @@ export class ConexionService {
     if (!row) throw new NotFoundException('Reporte no encontrado');
     const actual = toReporte(row);
     const campus = await this.campuses.findOne(actual.campusId) as any as CampusConexion;
-    if (!canReview(user, campus)) throw new ForbiddenException('Solo el administrador del campus puede revisar este reporte');
+    if (!canApprove(user, campus)) throw new ForbiddenException('Solo quien aprueba los reportes de Conexión del campus puede revisar este reporte');
     const texto = observacion?.trim() ?? null;
     if (observacion != null && !texto) throw new BadRequestException('Escribe qué hay que corregir');
     // Se sube lo que está por revisar; también se puede devolver algo ya subido por error.

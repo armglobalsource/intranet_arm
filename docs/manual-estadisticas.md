@@ -103,6 +103,8 @@ que llegaron por primera vez.
    **sube** o lo **devuelve** con una observación. Solo lo subido aparece en Resumen y Campus.
 
 - El permiso es **Conexión → Ingresar el reporte semanal** y se asigna en Roles. Cada persona ingresa solo su campus.
+- **Conexión → Aprobar o devolver** permite aprobar solo los reportes de Conexión de su campus, sin los reportes
+  generales de encuentros. El administrador del campus aprueba ambos.
 - Los nombres los ven únicamente el equipo de Conexión y el administrador del campus. El resto ve cifras.
 - «Personas nuevas» de Conexión y del reporte general son el mismo dato registrado por dos equipos: se muestran
   juntos y la pantalla avisa si no coinciden, pero **no se suman**.

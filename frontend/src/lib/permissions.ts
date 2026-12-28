@@ -171,6 +171,7 @@ export const PERMISSION_CATALOG = {
     description: 'Reporte semanal de personas nuevas del equipo de Conexión',
     actions: {
       report: 'Ingresar el reporte semanal de Conexión de su campus (ve los nombres de las personas nuevas)',
+      review: 'Aprobar o devolver los reportes de Conexión de su campus (no incluye los reportes generales de encuentros)',
     },
   },
   finanzas: {

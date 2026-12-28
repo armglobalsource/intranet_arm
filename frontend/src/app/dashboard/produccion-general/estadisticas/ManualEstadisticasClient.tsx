@@ -280,7 +280,7 @@ export function ManualEstadisticasClient() {
           <li><strong>Guardar avance</strong> permite seguir después. <strong>Enviar reporte</strong> lo pasa al administrador del campus, que lo sube o lo devuelve con una observación.</li>
         </ol>
         <p>Solo lo subido aparece en Resumen y Campus. Las personas nuevas de Conexión y las del reporte general son el mismo dato registrado por dos equipos: se comparan, no se suman.</p>
-        <p>Los nombres solo los ven el equipo de Conexión y el administrador del campus.</p>
+        <p>Aprueba el administrador del campus o quien tenga el permiso «Aprobar» de Conexión, que no incluye los reportes generales. Los nombres solo los ven el equipo de Conexión y quien aprueba.</p>
       </section>
     </article>
   );

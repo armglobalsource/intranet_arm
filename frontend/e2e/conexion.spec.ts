@@ -192,3 +192,15 @@ test('el equipo de Conexión llega desde el menú y no ve otras secciones', asyn
   await expect(page).toHaveURL(new RegExp(`${ROOT}/conexion`));
   await expect(page.getByRole('heading', { name: 'Personas nuevas' })).toBeVisible();
 });
+
+test('quien ingresa y aprueba Conexión envía, sube y no ve la revisión de reportes generales', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const state = await api(page, { permissions: ['conexion:report', 'conexion:review'], puede: { editar: true, revisar: true, nombres: true }, reporte: { ...enviado, estado: 'observado', observacion: 'Falta el jueves' } });
+  await page.goto(`${ROOT}/conexion?semana=2026-12-21&campus=1`);
+  await page.getByRole('button', { name: 'Enviar reporte' }).click();
+  await expect(page.locator('.cx-notice')).toContainText('toca «Subir reporte»');
+  await page.getByRole('button', { name: 'Subir reporte' }).click();
+  await expect(page.locator('.cx-notice')).toContainText('ya cuenta en Estadísticas');
+  expect(state.patches).toEqual([{ accion: 'subir', version: 3 }]);
+  await expect(page.getByRole('link', { name: /^Revisar/ })).toHaveCount(0);
+});

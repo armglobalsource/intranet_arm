@@ -126,7 +126,7 @@ function Reporte({ data, onCambios, onAviso }: { data: SemanaConexion; onCambios
         paso1: faltaPaso1 ? null : Number(paso1), paso2: faltaPaso2 ? null : Number(paso2), enviar: final, version: reporte?.version ?? null,
       });
       onCambios(false);
-      onAviso({ ok: true, text: final ? '¡Listo! El reporte quedó enviado. El administrador del campus lo revisará.' : guardado ? 'Cambios guardados.' : 'Avance guardado. Puedes seguir después.' });
+      onAviso({ ok: true, text: final ? (puede.revisar ? 'Reporte enviado. Revísalo y toca «Subir reporte» para que cuente en Estadísticas.' : '¡Listo! El reporte quedó enviado. Quien aprueba en tu campus lo revisará.') : guardado ? 'Cambios guardados.' : 'Avance guardado. Puedes seguir después.' });
     } catch (err) { onAviso({ ok: false, text: apiErrorMessage(err, 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.') }); }
   }
   async function resolver(texto?: string) {
@@ -226,7 +226,7 @@ function Reporte({ data, onCambios, onAviso }: { data: SemanaConexion; onCambios
           </div>
         </div>
       )}
-      {!puede.nombres && <p className="cx-hint">Los nombres solo los ven el equipo de Conexión y el administrador del campus.</p>}
+      {!puede.nombres && <p className="cx-hint">Los nombres solo los ven el equipo de Conexión y quien aprueba sus reportes.</p>}
 
       {persona && (
         <PersonaDialog encuentro={`${nombreCorto(encuentros[persona.i].encuentro)} · ${fechaCorta(encuentros[persona.i].fecha)}`}
