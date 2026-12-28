@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import type { CampusTeam, Funcion } from '@/lib/campus-access';
 
 /** Nota de contexto de una semana con volumen inusual (p. ej. Navidad). Sin campus, aplica a todos. */
 export interface StatisticsNote {
@@ -10,7 +11,7 @@ export interface StatisticsNote {
 }
 export interface StatisticsNoteInput { campusId: number | null; semana: string; texto: string; inusual: boolean }
 export interface TeamMember { id: number; nombre: string; email: string; campus: string | null; estado: string }
-export interface TeamCandidate extends TeamMember { rol: string | null; esAdministrador: boolean; enEquipo: boolean }
+export interface TeamCandidate extends TeamMember { rol: string | null; esAdministrador: boolean; enEquipo: boolean; campusId: number | null }
 
 export function useStatisticsNotes(desde: string, hasta: string, enabled = true) {
   return useQuery<StatisticsNote[]>({
@@ -61,5 +62,21 @@ export function useTeamMembership() {
   return {
     add: useMutation({ mutationFn: (userId: number) => api.post('/estadisticas/equipo', { userId }).then((r) => r.data), onSuccess: refresh }),
     remove: useMutation({ mutationFn: (userId: number) => api.delete(`/estadisticas/equipo/${userId}`).then((r) => r.data), onSuccess: refresh }),
+  };
+}
+
+/** Funciones por campus: quién registra, aprueba o consulta los reportes de cada campus. */
+export function useCampusTeam(enabled = true) {
+  return useQuery<CampusTeam>({ queryKey: ['estadisticas-equipo-campus'], queryFn: () => api.get('/estadisticas/equipo/campus').then((r) => r.data), enabled });
+}
+export function useCampusAccess() {
+  const qc = useQueryClient();
+  const onSuccess = (data: CampusTeam) => {
+    qc.setQueryData(['estadisticas-equipo-campus'], data);
+    void qc.invalidateQueries({ queryKey: ['estadisticas-equipo', 'candidatos'] });
+  };
+  return {
+    save: useMutation({ mutationFn: ({ userId, ...body }: { userId: number; campusId: number; funciones: Funcion[] }) => api.put(`/estadisticas/equipo/campus/${userId}`, body).then((r) => r.data), onSuccess }),
+    remove: useMutation({ mutationFn: (userId: number) => api.delete(`/estadisticas/equipo/campus/${userId}`).then((r) => r.data), onSuccess }),
   };
 }

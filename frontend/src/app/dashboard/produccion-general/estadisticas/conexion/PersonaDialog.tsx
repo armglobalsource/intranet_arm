@@ -2,9 +2,10 @@
 
 // Agregar o editar a una persona nueva: dos toques bastan (quién es y cómo llegó).
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { GRUPOS, VIAS, type Grupo, type PersonaNueva, type Via } from '@/lib/conexion-report';
+import { useSheet } from '../useSheet';
 
 export function PersonaDialog({ encuentro, persona, onSave, onRemove, onClose }: {
   encuentro: string;
@@ -16,29 +17,13 @@ export function PersonaDialog({ encuentro, persona, onSave, onRemove, onClose }:
 }) {
   const titleId = useId();
   const panel = useRef<HTMLFormElement>(null);
+  const onKeyDown = useSheet(panel, onClose);
   const [grupo, setGrupo] = useState<Grupo | null>(persona?.grupo ?? null);
   const [via, setVia] = useState<Via | null>(persona?.via ?? null);
   const [nombre, setNombre] = useState(persona?.nombre ?? '');
   const [detalle, setDetalle] = useState(persona?.detalle ?? '');
   const [error, setError] = useState<string | null>(null);
   const [agregadas, setAgregadas] = useState(0);
-
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    panel.current?.focus();
-    return () => { document.body.style.overflow = overflow; previous?.focus?.(); };
-  }, []);
-
-  function onKeyDown(event: React.KeyboardEvent) {
-    if (event.key === 'Escape') onClose();
-    if (event.key !== 'Tab' || !panel.current) return;
-    const items = Array.from(panel.current.querySelectorAll<HTMLElement>('button, input'));
-    const first = items[0], last = items[items.length - 1];
-    if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) { event.preventDefault(); last?.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-  }
 
   function guardar(otra: boolean) {
     if (!grupo) return setError('Elige si es hombre, mujer, joven o niño');

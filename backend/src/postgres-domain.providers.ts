@@ -22,6 +22,7 @@ import { PostgresEstadisticasService } from './estadisticas/postgres-estadistica
 import { WeeklyReportSettings } from './estadisticas/weekly-report.settings';
 import { StatisticsNotesService } from './estadisticas/statistics-notes.service';
 import { StatisticsTeamService } from './estadisticas/statistics-team.service';
+import { CampusAccessService } from './estadisticas/campus-access.service';
 import { SoulCounterController, SoulCounterService } from './estadisticas/soul-counter';
 import { AnunciosController } from './anuncios/anuncios.controller';
 import { PostgresAnunciosService } from './anuncios/postgres-anuncios.service';
@@ -78,7 +79,7 @@ export const postgresDomainControllers=[MailingController,MailingBajaController,
 export const postgresDomainProviders=[
   MailingService,
   ArmRecordStore, EventProgramService, EventTeamService, EventRegistrationService, EventWalletService, EventLuggageService, EventAttendanceService, EventInsightsService, EventPaymentService,
-  PostgresEventsService,PostgresJobsService,PostgresEstadisticasService,WeeklyReportSettings,StatisticsNotesService,StatisticsTeamService,ConexionService,SoulCounterService,PostgresAnunciosService,PostgresKiloamorService,
+  PostgresEventsService,PostgresJobsService,PostgresEstadisticasService,WeeklyReportSettings,StatisticsNotesService,StatisticsTeamService,CampusAccessService,ConexionService,SoulCounterService,PostgresAnunciosService,PostgresKiloamorService,
   PostgresSiembraService,PostgresEncuentrosService,PostgresReconciliationService,PostgresEquipoRosterService,
   PostgresTipoCambioService,PostgresVisualReferencesService,PostgresSearchService,PostgresFeedbackService,
   PostgresContentsService,PostgresDocumentsService,PostgresFichasService,PostgresCampusService,PostgresArmCatalogosService,

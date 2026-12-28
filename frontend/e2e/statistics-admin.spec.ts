@@ -29,6 +29,7 @@ for (const width of [393, 1280]) {
     let members = [{ id: 316, nombre: 'Camila Alarcón', email: 'camila@example.test', campus: 'Puente Alto', estado: 'active' }];
     const calls = await api(page, ({ method, path, body, query }) => {
       if (path === '/estadisticas/equipo' && method === 'GET') return { rol: 'Estadísticas', miembros: members };
+      if (path === '/estadisticas/equipo/campus') return { campus: [], personas: [] };
       if (path === '/estadisticas/equipo/candidatos') return query.get('q') === 'ro' ? [
         { id: 75, nombre: 'Ruben Albornoz', email: 'ruben@example.test', campus: 'Santiago', estado: 'active', rol: 'user', esAdministrador: false, enEquipo: false },
         { id: 311, nombre: 'Romina Basil', email: 'romina@example.test', campus: 'Santiago', estado: 'active', rol: 'Líder de voluntarios', esAdministrador: false, enEquipo: false },
@@ -50,9 +51,9 @@ for (const width of [393, 1280]) {
     await page.getByRole('textbox', { name: 'Buscar persona' }).fill('ro');
     const results = page.getByRole('list', { name: 'Resultados' });
     await expect(results).toContainText('Ruben Albornoz');
-    await expect(results).toContainText('Su rol «Líder de voluntarios» se reemplaza por «Estadísticas».');
+    await expect(results).toContainText('su rol «Líder de voluntarios» se reemplaza por «Estadísticas».');
     await expect(results.getByText('Acceso total (administrador)')).toBeVisible();
-    await page.getByRole('button', { name: 'Dar acceso', exact: true }).click();
+    await results.getByRole('button', { name: 'Administrar todo' }).first().click();
     await expect(page.getByRole('status')).toContainText('Ruben Albornoz ya es administrador de Estadísticas');
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ userId: 75 });
     await expect(page.getByRole('region', { name: 'Administradores del módulo' })).toContainText('Ruben Albornoz');
@@ -66,13 +67,67 @@ for (const width of [393, 1280]) {
   });
 }
 
+for (const width of [320, 375, 1280]) {
+  test(`equipo ${width}px: asignar a una persona a su campus con sus funciones`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 667 });
+    await login(page, ['*'], 1);
+    const campus = [{ id: 1, nombre: 'Santiago' }, { id: 2, nombre: 'Puente Alto' }, { id: 3, nombre: 'Punta Arenas' }];
+    let personas: any[] = [{ id: 312, nombre: 'Persona Conexión', email: 'cx@example.test', campusId: 2, campus: 'Puente Alto', rol: 'Conexión', funciones: [], porRol: ['conexion', 'aprobarConexion'], enPausa: false },
+      { id: 313, nombre: 'Persona Trasladada', email: 't@example.test', campusId: 2, campus: 'Puente Alto', rol: 'user', funciones: ['registrar'], porRol: [], enPausa: true }];
+    const calls = await api(page, ({ method, path, body, query }) => {
+      if (path === '/estadisticas/equipo') return { rol: 'Estadísticas', miembros: [] };
+      if (path === '/estadisticas/equipo/candidatos') return query.get('q') ? [{ id: 75, nombre: 'Persona Líder', email: 'lider@example.test', campus: 'Santiago', campusId: 1, estado: 'active', rol: 'user', esAdministrador: false, enEquipo: false }] : [];
+      if (path === '/estadisticas/equipo/campus/75' && method === 'PUT') personas = [...personas.filter((p) => p.id !== 75), { id: 75, nombre: 'Persona Líder', email: 'lider@example.test', campusId: body.campusId, campus: 'Punta Arenas', rol: 'user', funciones: body.funciones, porRol: [], enPausa: false }];
+      if (path === '/estadisticas/equipo/campus/75' && method === 'DELETE') personas = personas.filter((p) => p.id !== 75);
+      if (path.startsWith('/estadisticas/equipo/campus')) return { campus, personas };
+      return [];
+    });
+    await page.goto('/dashboard/produccion-general/estadisticas/equipo');
+    const lista = page.getByRole('region', { name: 'Personas por campus' });
+    await expect(lista).toContainText('Sin nadie asignado: Santiago, Punta Arenas.');
+    await expect(lista).toContainText('En pausa: cambió de campus en su perfil');
+    await page.getByRole('textbox', { name: 'Buscar persona' }).fill('per');
+    await page.getByRole('button', { name: 'Asignar a un campus' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Persona Líder' });
+    await expect(sheet.getByRole('combobox', { name: /^Campus/ })).toHaveValue('1');
+    await sheet.getByRole('button', { name: 'Guardar' }).click();
+    await expect(sheet.getByRole('alert')).toHaveText('Elige al menos una función');
+    await sheet.getByRole('combobox', { name: /^Campus/ }).selectOption('3');
+    await expect(sheet).toContainText('Su campus cambia de Santiago a Punta Arenas en toda la intranet');
+    await sheet.getByRole('button', { name: 'Administra', exact: true }).click();
+    await expect(sheet).toContainText('Podrá aprobar los reportes que registre');
+    await sheet.getByRole('button', { name: 'Lidera', exact: true }).click();
+    await expect(sheet.getByRole('checkbox', { name: /Registra encuentros/ })).toBeChecked();
+    await expect(sheet.getByRole('checkbox', { name: /Aprueba encuentros/ })).not.toBeChecked();
+    await sheet.getByText('Ve estadísticas').click();
+    await page.screenshot({ path: `test-results/equipo-campus-${width}-ventana.png` });
+    await sheet.getByRole('button', { name: 'Guardar' }).click();
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ campusId: 3, funciones: ['registrar', 'ver'] });
+    await expect(page.getByRole('status')).toContainText('Persona Líder quedó en Punta Arenas');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(lista).toContainText('Falta quién apruebe los encuentros.');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: `test-results/equipo-campus-${width}.png`, fullPage: true });
+    // Lo que trae el rol no se puede desmarcar aquí.
+    await page.getByRole('button', { name: 'Cambiar funciones de Persona Conexión' }).click();
+    await expect(page.getByRole('checkbox', { name: /Ingresa Conexión/ })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Cambiar funciones de Persona Líder' }).click();
+    await page.getByRole('button', { name: 'Quitar', exact: true }).click();
+    await page.getByRole('button', { name: 'Sí, quitar todo' }).click();
+    await expect(page.getByRole('status')).toContainText('Conserva su rol y su campus');
+  });
+}
+
 test('equipo: un administrador del módulo ve el equipo pero no cambia accesos; sin permiso no entra', async ({ page }) => {
   await login(page, STATS_TEAM);
-  await api(page, ({ path }) => path === '/estadisticas/equipo' ? { rol: 'Estadísticas', miembros: [{ id: 316, nombre: 'Camila Alarcón', email: 'c@x', campus: null, estado: 'active' }] } : []);
+  await api(page, ({ path }) => path === '/estadisticas/equipo/campus' ? { campus: [{ id: 2, nombre: 'Puente Alto' }], personas: [{ id: 5, nombre: 'Persona Líder', email: 'l@x', campusId: 2, campus: 'Puente Alto', rol: 'user', funciones: ['registrar'], porRol: [], enPausa: false }] } : path === '/estadisticas/equipo' ? { rol: 'Estadísticas', miembros: [{ id: 316, nombre: 'Camila Alarcón', email: 'c@x', campus: null, estado: 'active' }] } : []);
   await page.goto('/dashboard/produccion-general/estadisticas/equipo');
   await expect(page.getByText('pídeselo a un administrador del sistema')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Buscar persona' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Quitar acceso' })).toHaveCount(0);
+  await expect(page.getByText('Persona Líder')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Cambiar funciones/ })).toHaveCount(0);
 });
 
 test('control: el equipo agrega una nota de contexto y se ve en rojo', async ({ page }) => {

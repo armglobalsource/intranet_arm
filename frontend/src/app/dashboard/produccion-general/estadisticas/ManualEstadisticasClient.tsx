@@ -234,13 +234,15 @@ export function ManualEstadisticasClient() {
 
       <section id="equipo" aria-labelledby="equipo-t" className={card}>
         <h2 id="equipo-t" className={h2}>9. Administrar el equipo</h2>
-        <p>{go('equipo', 'Estadísticas → Equipo')} muestra quién administra el módulo. Dar o quitar acceso lo hace un administrador del sistema; el equipo ve la lista, pero no puede cambiarla.</p>
+        <p>{go('equipo', 'Estadísticas → Equipo')} muestra quién registra y aprueba en cada campus, y quién administra todo. Dar o quitar acceso lo hace un administrador del sistema.</p>
         <ol className={ol}>
           <li>En <strong>Dar acceso a una persona</strong>, escribe al menos 2 letras del nombre o del correo.</li>
-          <li>Pulsa <strong>Dar acceso</strong> junto a la persona. Si tenía otro rol, el botón dice <strong>Dar acceso y reemplazar rol</strong> y avisa qué rol pierde.</li>
-          <li>La persona recarga la página o vuelve a entrar para ver los permisos nuevos.</li>
+          <li><strong>Asignar a un campus</strong>: elige el campus y sus funciones. <strong>Lidera</strong>, <strong>Administra</strong>, <strong>Pastorea</strong> y <strong>Equipo de Conexión</strong> marcan las más comunes. Se suman a su rol y solo valen en ese campus.</li>
+          <li><strong>Administrar todo</strong>: para el equipo que ve todos los campus. Si tenía otro rol, lo reemplaza y la pantalla lo avisa.</li>
+          <li>La persona recarga la página o vuelve a entrar para ver los cambios.</li>
         </ol>
-        <p>Quitar acceso: <strong>Quitar acceso</strong> junto a la persona y <strong>Sí, quitar</strong>. Vuelve al rol básico de usuario.</p>
+        <p>Al asignar un campus distinto al de su perfil, la persona cambia de campus en toda la intranet. Si después lo cambia por su cuenta, sus funciones quedan <strong>en pausa</strong> hasta volver a asignarla.</p>
+        <p>Quitar la administración: <strong>Quitar acceso</strong> junto a la persona y <strong>Sí, quitar</strong>. Vuelve al rol básico de usuario.</p>
         <p>Los administradores del sistema ya tienen acceso total y aparecen como <em>Acceso total (administrador)</em>: no se agregan. Para pedir acceso, manda al grupo tu nombre y el correo con que entras.</p>
       </section>
 

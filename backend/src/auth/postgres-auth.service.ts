@@ -22,10 +22,17 @@ export class PostgresAuthService {
     if(!['active','pending'].includes(user.status)) throw new UnauthorizedException('Cuenta suspendida o inactiva');
   }
   private hash(token:string) { return createHash('sha256').update(token).digest('hex'); }
-  /** Accesos dados por persona (Equipo de eventos): se suman a los del rol. Va en su propia conexión: si la tabla aún no existe no aborta la transacción del login. */
+  /** Accesos dados por persona (Equipo de eventos y funciones por campus): se suman a los del rol. Va en su propia conexión: si una tabla aún no existe no aborta la transacción del login. */
   async grantsFor(userId:number):Promise<string[]> {
-    try {return (await this.db.query('SELECT permission FROM arm_app.user_permission_grants WHERE user_id=$1',[userId])).rows.map((r:any)=>String(r.permission));}
-    catch(error) {if((error as any)?.code==='42P01') return []; throw error;}
+    const read=async(sql:string)=>{
+      try {return (await this.db.query(sql,[userId])).rows.map((r:any)=>String(r.permission));}
+      catch(error) {if((error as any)?.code==='42P01') return []; throw error;}
+    };
+    return (await Promise.all([
+      read('SELECT permission FROM arm_app.user_permission_grants WHERE user_id=$1'),
+      // Las funciones por campus rigen solo mientras la persona siga en el campus donde se le dieron.
+      read('SELECT a.permission FROM arm_app.campus_access a JOIN arm_app.users u ON u.id=a.user_id AND u."campusId"=a.campus_id WHERE a.user_id=$1'),
+    ])).flat();
   }
   async getRole(id:number,db:SqlConnection=this.db) {
     return apiRows(await db.query('SELECT id,name,permissions,"isActive" FROM arm_app.roles WHERE id=$1',[id]))[0]??null;

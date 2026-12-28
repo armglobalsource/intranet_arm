@@ -19,7 +19,8 @@ import { RecordType } from './postgres-estadisticas.service';
 import { statisticsRange } from './statistics-range';
 import { StatisticsNotesService } from './statistics-notes.service';
 import { StatisticsTeamService } from './statistics-team.service';
-import { AddTeamMemberDto, SaveStatisticsNoteDto } from './dto/statistics-admin.dto';
+import { CampusAccessService } from './campus-access.service';
+import { AddTeamMemberDto, SaveCampusAccessDto, SaveStatisticsNoteDto } from './dto/statistics-admin.dto';
 
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @RequirePermission('estadisticas:view')
@@ -32,6 +33,7 @@ export class EstadisticasController {
     private readonly settings: WeeklyReportSettings,
     private readonly notes: StatisticsNotesService,
     private readonly team: StatisticsTeamService,
+    private readonly campusAccess: CampusAccessService,
   ) {}
 
   // ── Notas de contexto (semanas con volumen inusual) ─────────────────────
@@ -67,6 +69,25 @@ export class EstadisticasController {
   @RequirePermission('roles:manage')
   teamCandidates(@Query('q') q?: string) {
     return this.team.candidates(String(q ?? '').slice(0, 80));
+  }
+
+  // Funciones por campus: quién registra, aprueba o consulta los reportes de cada campus.
+  @Get('equipo/campus')
+  @RequirePermission('estadisticas:manage')
+  campusTeam() {
+    return this.campusAccess.list();
+  }
+
+  @Put('equipo/campus/:userId')
+  @RequirePermission('roles:manage')
+  saveCampusAccess(@Param('userId', ParseIntPipe) userId: number, @Body() dto: SaveCampusAccessDto, @CurrentUser() user: any) {
+    return this.campusAccess.save(Number(user.sub), userId, dto.campusId, dto.funciones);
+  }
+
+  @Delete('equipo/campus/:userId')
+  @RequirePermission('roles:manage')
+  removeCampusAccess(@Param('userId', ParseIntPipe) userId: number) {
+    return this.campusAccess.remove(userId);
   }
 
   @Post('equipo')

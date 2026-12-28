@@ -83,8 +83,19 @@ descargar o enviar por correo a la lista guardada.
 
 ## 8. Dar o quitar acceso al equipo
 
-**Estadísticas → Equipo.** Un administrador del sistema busca a la persona por nombre o correo y pulsa
-**Dar acceso**. Para quitarlo, **Quitar acceso** y confirmar. La persona vuelve al rol básico de usuario.
+**Estadísticas → Equipo.** Un administrador del sistema busca a la persona por nombre o correo y elige:
+
+**Asignar a un campus.** Para quien lidera, administra o pastorea un campus.
+
+1. Elige el campus. Si es distinto al de su perfil, la persona cambia de campus en toda la intranet.
+2. Marca sus funciones: registra encuentros, aprueba encuentros, ingresa Conexión, aprueba Conexión o ve estadísticas.
+   **Lidera**, **Administra**, **Pastorea** y **Equipo de Conexión** marcan las más comunes.
+3. **Guardar**. Las funciones se suman a su rol y solo valen en ese campus.
+
+- **Personas por campus** muestra quién hace qué y avisa si falta quien apruebe o si un campus no tiene a nadie.
+- Si la persona cambia de campus en su perfil, sus funciones quedan **en pausa** hasta volver a asignarla.
+
+**Administrar todo.** Para el equipo de Estadísticas, que ve todos los campus. Para quitarlo, **Quitar acceso** y confirmar. La persona vuelve al rol básico de usuario.
 
 - Si la persona tenía otro rol, la pantalla avisa que se reemplaza por «Estadísticas».
 - Los administradores del sistema ya tienen acceso total y no aparecen para agregar.

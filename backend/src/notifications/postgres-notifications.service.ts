@@ -39,6 +39,9 @@ export class PostgresNotificationsService {
     const wanted=[permission].flat();
     const ids=new Set<number>(extraUserIds.map(Number).filter(Number.isFinite));
     for(const u of candidates) if(String(u.campusId)===String(campusId) && wanted.some(p=>hasPermission(u.permissions??[],p))) ids.add(Number(u.id));
+    // También quienes recibieron la función para este campus desde Estadísticas → Equipo.
+    try {for(const r of (await this.db.query(`SELECT a.user_id FROM arm_app.campus_access a JOIN arm_app.users u ON u.id=a.user_id AND u."campusId"=a.campus_id WHERE a.campus_id=$1 AND a.permission=ANY($2::text[])`,[campusId,wanted])).rows) ids.add(Number(r.user_id));}
+    catch(error) {if((error as any)?.code!=='42P01') throw error;}
     const active=new Set(candidates.map(u=>Number(u.id)));
     return this.db.transaction(async client => {
       for(const userId of ids) if(active.has(userId)) await insertIdentity(client,'notifications',{...dto,userId,channel:dto.channel??'in_app',read:false,createdAt:new Date(),updatedAt:new Date()});

@@ -7,7 +7,7 @@ import { DatabaseService } from '../common/database/database.service';
  * sin entrar a Roles y permisos.
  */
 export interface TeamMember { id: number; nombre: string; email: string; campus: string | null; estado: string }
-export interface TeamCandidate extends TeamMember { rol: string | null; esAdministrador: boolean; enEquipo: boolean }
+export interface TeamCandidate extends TeamMember { rol: string | null; esAdministrador: boolean; enEquipo: boolean; campusId: number | null }
 
 const MANAGE = '["estadisticas:manage"]';
 const ALL = '["*"]';
@@ -50,7 +50,7 @@ export class StatisticsTeamService {
     const role = await this.role();
     const like = `%${term.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
     const rows = (await this.db.query(
-      `SELECT u.id, u."firstName", u."lastName", u.email, u.status, c.name AS campus, r.name AS rol, r.id AS role_id,
+      `SELECT u.id, u."firstName", u."lastName", u.email, u.status, u."campusId" AS campus_id, c.name AS campus, r.name AS rol, r.id AS role_id,
               coalesce(to_jsonb(r.permissions) @> $2::jsonb, false) AS admin
          FROM arm_app.users u
          LEFT JOIN arm_app.roles r ON r.id = u."roleId"
@@ -60,7 +60,7 @@ export class StatisticsTeamService {
         ORDER BY u."firstName", u."lastName" LIMIT 10`,
       [like, ALL],
     )).rows;
-    return rows.map((r: any) => ({ ...this.member(r), rol: r.rol ?? null, esAdministrador: !!r.admin, enEquipo: !!role && Number(r.role_id) === role.id }));
+    return rows.map((r: any) => ({ ...this.member(r), rol: r.rol ?? null, esAdministrador: !!r.admin, enEquipo: !!role && Number(r.role_id) === role.id, campusId: r.campus_id == null ? null : Number(r.campus_id) }));
   }
 
   async add(userId: number) {

@@ -93,6 +93,18 @@
 .cx-options-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .stats-module .cx-options button { min-height: 48px; padding: 8px 14px; border: 1px solid #d9d3cd; border-radius: 14px; background: #fff; font-size: 15px; font-weight: 600; }
 .stats-module .cx-options button[aria-pressed="true"] { border-color: #393735; background: #393735; color: #fff; }
+.cx-checks { display: grid; gap: 8px; }
+.cx-checks label { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border: 1px solid #e5e2df; border-radius: 14px; background: #fff; cursor: pointer; }
+.cx-checks label[data-on="true"] { border-color: #b9a999; background: #fbf6f1; }
+.cx-checks label:focus-within { outline: 2px solid #61564d; outline-offset: 2px; }
+.cx-checks label:has(input:disabled) { cursor: default; }
+.cx-checks input { position: absolute; opacity: 0; pointer-events: none; }
+.cx-check { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px; border: 1.5px solid #c9c1b9; border-radius: 8px; color: transparent; }
+[data-on="true"] > .cx-check { border-color: #393735; background: #393735; color: #fff; }
+.cx-checks strong, .cx-checks small { display: block; }
+.cx-checks strong { font-size: 15px; font-weight: 650; }
+.cx-checks small { font-size: 13px; line-height: 1.35; color: #726a63; }
+.cx-warn-box { background: #fff3dd; color: #7a460a; }
 .cx-sheet-actions { position: sticky; bottom: -20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 -4px; padding: 10px 4px 0; background: #fff; }
 
 @media screen and (max-width: 767px) {
