@@ -113,6 +113,7 @@ export function ManualEstadisticasClient() {
           ['Administrador del sistema', 'TI', 'Da o quita acceso al equipo de Estadísticas', '—'],
         ]} />
         <p>Los tres tienen los mismos permisos en la plataforma; la división es de responsabilidades. Romi deja los datos listos el <strong>lunes</strong> y Rubén y Cami cierran y envían el reporte el <strong>martes</strong>.</p>
+        <p>El voluntario que <strong>solo registra</strong> entra directo a <strong>Registrar encuentro</strong> de su campus, con los encuentros que faltan arriba, y no ve el resto del menú. Se asigna en {go('equipo', 'Equipo')} con la función <strong>Registra encuentros</strong>.</p>
         <ReportFlow />
         <p className="text-xs text-slate-500">Un reporte devuelto vuelve al líder; el equipo carga pendientes y corrige lo aprobado sin sacarlo de los indicadores.</p>
       </section>

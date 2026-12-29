@@ -182,13 +182,12 @@ test('quien solo ve Estadísticas consulta cifras sin poder editar', async ({ pa
   await expect(page.getByRole('button', { name: /Agregar|Enviar|Guardar|Corregir|Subir/ })).toHaveCount(0);
 });
 
-test('el equipo de Conexión llega desde el menú y no ve otras secciones', async ({ page }) => {
+test('el equipo de Conexión entra directo a su reporte y no ve otras secciones', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await api(page);
   await page.goto('/dashboard');
   const bar = page.getByRole('navigation', { name: 'Accesos rápidos' });
-  await expect(bar.getByRole('link')).toHaveText(['Inicio', 'Estadísticas']);
-  await bar.getByRole('link', { name: 'Estadísticas' }).click();
+  await expect(bar.getByRole('link')).toHaveText(['Conexión']);
   await expect(page).toHaveURL(new RegExp(`${ROOT}/conexion`));
   await expect(page.getByRole('heading', { name: 'Personas nuevas' })).toBeVisible();
 });

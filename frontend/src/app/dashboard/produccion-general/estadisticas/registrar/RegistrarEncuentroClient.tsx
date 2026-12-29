@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, apiErrorMessage } from '@/lib/api';
 import { useAuthStore } from '@/lib/store/auth.store';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useReporterMode } from '@/hooks/useReporterMode';
 import { useAllCampuses, type Campus } from '@/hooks/useCampus';
 import { useActiveArmCatalogos } from '@/hooks/useArmCatalogos';
 import { isPrayerReport, PRAYER_VOLUNTEERS, mergeReportFields, validateReport, atypicalAttendance, asksNewPeople } from '@/lib/encuentro-report';
@@ -20,6 +21,7 @@ import {
   type EncuentroPendiente, type RegistroEncuentro, type RegistroInput, type ReporteExistente,
 } from '@/hooks/useRegistrosEncuentros';
 import { ReporteDialog } from './ReporteDialog';
+import { PorRegistrar } from './PorRegistrar';
 
 const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MODALIDADES = ['Presencial', 'Presencial+Online', 'Online'] as const;
@@ -134,6 +136,8 @@ function usePredicadorDeFicha(campusId: number | undefined, fecha: string, hora:
 
 export function RegistrarEncuentroClient() {
   const { isAdmin, can } = usePermissions();
+  const { simple } = useReporterMode();
+  const formRef = useRef<HTMLFormElement>(null);
   const user = useAuthStore((s) => s.user);
   const router = useRouter();
   // Entran los líderes que registran y los administradores de campus que revisan.
@@ -410,10 +414,10 @@ export function RegistrarEncuentroClient() {
           <p className="text-[11px] font-bold uppercase tracking-widest text-emerald-700">Estadísticas · {campus?.name ?? 'Tu campus'}</p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">{form.id ? 'Editar registro' : 'Registrar encuentro'}</h1>
         </div>
-        <nav aria-label="Accesos de estadísticas" className="stats-register-links">
+        {!simple && <nav aria-label="Accesos de estadísticas" className="stats-register-links">
           {!form.id && <Link href="/dashboard/produccion-general/estadisticas/operacion">Control semanal{!pendientesQ.isError && pendientes.length ? ` · ${pendientes.length} faltantes` : ''}</Link>}
           <Link href="/dashboard/produccion-general/estadisticas">Ver estadísticas</Link>
-        </nav>
+        </nav>}
       </header>
 
       {notice && (
@@ -422,10 +426,14 @@ export function RegistrarEncuentroClient() {
         </div>
       )}
 
+      {simple && !form.id && <PorRegistrar pendientes={pendientes} cargando={pendientesQ.isLoading} error={pendientesQ.isError}
+        elegido={`${form.fecha}|${encuentroLabel}`} onRetry={() => void pendientesQ.refetch()}
+        onElegir={(p) => { reportar(p); requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }} />}
+
       {!canCreate && !form.id ? (
         <p className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Para registrar encuentros necesitas el permiso «Registrar nuevos encuentros». Revisa los reportes del campus en <Link href="/dashboard/produccion-general/estadisticas/revisar" className="font-semibold text-emerald-700 underline">Revisar reportes</Link>.</p>
       ) : (
-      <form onSubmit={enviar} noValidate className="stats-register-form space-y-4">
+      <form ref={formRef} onSubmit={enviar} noValidate className="stats-register-form space-y-4">
         <section className="stats-register-card space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold text-slate-900">Datos del encuentro</h2>

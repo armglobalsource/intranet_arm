@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useReporterMode } from '@/hooks/useReporterMode';
 import { statsSections } from '@/lib/statistics-navigation';
 
 /** Secciones del módulo en el teléfono: una fila que se desliza con el dedo, igual en todas las pantallas. */
@@ -11,7 +12,9 @@ export function StatsSectionNav() {
   const pathname = usePathname() ?? '';
   const { can, isAdmin } = usePermissions();
   const strip = useRef<HTMLElement>(null);
-  const sections = statsSections((permission) => isAdmin || can(permission));
+  const { simple } = useReporterMode();
+  // Quien solo reporta ya tiene sus formularios en la barra inferior.
+  const sections = simple ? [] : statsSections((permission) => isAdmin || can(permission));
 
   // La sección abierta siempre queda a la vista, aunque esté al final de la fila.
   useEffect(() => {

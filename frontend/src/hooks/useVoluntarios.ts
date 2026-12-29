@@ -16,7 +16,7 @@ function useVol<T>(key: unknown[], url: string, params?: Record<string, unknown>
   return useQuery<T>({ queryKey: [...KEY, scope, ...key], queryFn: () => api.get(url, { params }).then((r) => r.data), enabled: !!scope && enabled, retry: 1 });
 }
 
-export const useVoluntariosInicio = () => useVol<Inicio>(['inicio'], '/voluntarios/inicio');
+export const useVoluntariosInicio = (enabled = true) => useVol<Inicio>(['inicio'], '/voluntarios/inicio', undefined, enabled);
 export const useMiServicio = () => useVol<MiServicio>(['mio'], '/voluntarios/mio');
 export const useCampusVoluntarios = (campusId: number) => useVol<CampusVoluntarios>(['campus', campusId], `/voluntarios/campus/${campusId}`);
 export const usePersonasCampus = (campusId: number, sinCampus: boolean) => useVol<PersonaRegistrada[]>(['personas', campusId, sinCampus], `/voluntarios/campus/${campusId}/personas`, sinCampus ? { sinCampus: true } : undefined);

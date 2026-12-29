@@ -8,6 +8,7 @@ import { useState, useRef, useEffect } from 'react';
 // useEffect es usado por el menú de usuario
 import { useAuthStore } from '@/lib/store/auth.store';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useReporterMode } from '@/hooks/useReporterMode';
 import { useSystemRoles } from '@/hooks/useRoles';
 import { useImpersonation } from '@/hooks/useImpersonation';
 import { useNotifications } from '@/hooks/useNotifications';
@@ -267,6 +268,8 @@ const NAV: NavGroup[] = [
   },
 ];
 
+const REPORTER_ICONS = { report: TecnicosIcon, connection: MinisteriosIcon, volunteers: VoluntariosIcon };
+
 // ── Sidebar ───────────────────────────────────────────────────────────────────
 
 export function Sidebar() {
@@ -275,10 +278,12 @@ export function Sidebar() {
   const { logout, refreshToken, user } = useAuthStore();
   const { isAdmin, can } = usePermissions();
   const { data: allRoles } = useSystemRoles();
+  const reporter = useReporterMode();
 
   // Filtra el menú según los permisos del rol: un item sin `permission` siempre
   // se muestra; un grupo con `children` se oculta si ninguno de sus hijos quedó visible.
-  const visibleNav = NAV
+  // El voluntario que solo reporta ve únicamente sus formularios.
+  const visibleNav: NavGroup[] = reporter.simple ? reporter.links.map(({ id, href, label }) => ({ href, label, section: 'Mis reportes', icon: REPORTER_ICONS[id] })) : NAV
     .map((item) => {
       if (item.children) {
         const visibleChildren = item.children.filter((c) => !c.permission || isAdmin || can(c.permission) || (c.permission === 'conexion:access' && canOpenConexion(can)) || (c.permission === 'eventos:access' && (can('eventos:manageAll') || can('eventos:manageCampus') || can('eventos:organize'))) || (c.permission === 'eventos:team' && (can('roles:manage') || can('eventos:manageAll') || can('eventos:manageCampus'))) || (c.permission === 'eventos:door' && (can('eventos:manageAll') || can('eventos:manageCampus') || can('eventos:organize') || can('eventos:checkin'))) || (c.href === `${STATS_ROOT}/operacion` && (can('encuentros:create') || can('encuentros:review'))));

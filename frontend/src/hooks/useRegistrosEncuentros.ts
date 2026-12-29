@@ -132,13 +132,13 @@ export function useEliminarRegistro() {
 }
 
 /** Reportes por revisar de los campus que administra el usuario (vacío si no revisa ninguno). */
-export function useRevision() {
+export function useRevision(enabled = true) {
   const scope = useRecordScope();
   return useQuery<{ campusIds: number[]; items: RegistroEncuentro[] }>({
     queryKey: [...KEY, 'revision', scope],
     queryFn: () => api.get('/encuentros/revision').then((r) => r.data),
     staleTime: 60_000,
-    enabled: !!scope,
+    enabled: enabled && !!scope,
   });
 }
 

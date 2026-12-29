@@ -71,6 +71,7 @@ export function CampusAccessDialog({ persona, campus, ocupado, error, onSave, on
               </label>); })}
           </div>
         </fieldset>
+        {funciones.length > 0 && FUNCIONES.every((f) => !activas(f.key) || f.key === 'registrar' || f.key === 'conexion') && <p className="cx-hint">Si no tiene otros permisos, al entrar verá solo su formulario, sin el resto del menú.</p>}
         {((activas('registrar') && activas('aprobar')) || (activas('conexion') && activas('aprobarConexion'))) && <p className="cx-hint">Podrá aprobar los reportes que registre: nadie más los revisará.</p>}
         {(aviso || error) && <p role="alert" className="stats-field-error">{aviso ?? error}</p>}
         <div className="cx-sheet-actions">

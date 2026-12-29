@@ -185,11 +185,11 @@ test('no inventa proyecciones ni ofrece revisión a quien solo puede ver su camp
   await expect(page.getByRole('link', { name: 'Registrar un encuentro' })).toHaveCount(0);
 });
 
-test('el grupo lleva al control cuando el usuario solo tiene permiso para registrar', async ({ page }) => {
+test('quien solo registra va directo al formulario y no ve el grupo Estadísticas', async ({ page }) => {
   const requests = await fixture(page, { authorOnly: true });
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/estadisticas\/registrar$/);
   const nav = page.getByRole('navigation', { name: 'Navegación principal' });
-  await expect(nav.getByRole('link', { name: 'Estadísticas', exact: true })).toHaveAttribute('href', '/dashboard/produccion-general/estadisticas/operacion');
+  await expect(nav.getByRole('link')).toHaveText(['Registrar encuentro']);
   expect(requests.length).toBe(0);
 });
 

@@ -3,12 +3,12 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BarChart3, CalendarCheck, FileText, HeartHandshake, Home, Mail, Menu, PenSquare, X, type LucideIcon } from 'lucide-react';
+import { BarChart3, CalendarCheck, FileText, HeartHandshake, Home, Mail, Menu, PenSquare, UserPlus, X, type LucideIcon } from 'lucide-react';
 import { useAuthStore } from '@/lib/store/auth.store';
 import { mobileTabs, type MobileTab } from '@/lib/mobile-tabs';
 
 const ICONS: Record<MobileTab['id'], LucideIcon> = {
-  home: Home, report: PenSquare, stats: BarChart3, fichas: FileText, events: CalendarCheck, mailing: Mail, volunteers: HeartHandshake,
+  home: Home, report: PenSquare, connection: UserPlus, stats: BarChart3, fichas: FileText, events: CalendarCheck, mailing: Mail, volunteers: HeartHandshake,
 };
 
 /** Cabecera del teléfono: dónde estoy y mi perfil. El menú vive abajo, al alcance del pulgar. */
