@@ -24,6 +24,9 @@ describe('barra inferior del teléfono', () => {
     ]);
     expect(tabs.map((t) => t.id)).toEqual(['home', 'report', 'stats', 'fichas']);
   });
+  it('Voluntarios queda a mano de quien no tiene otros módulos', () => {
+    expect(ids([{ href: '/dashboard' }, { href: '/dashboard/voluntarios' }])).toEqual(['home', 'volunteers']);
+  });
   it('en Eventos abre la pantalla que la persona sí puede ver', () => {
     const tabs = mobileTabs([{ href: '/dashboard/eventos', children: [{ href: '/dashboard/eventos/acceso' }] }]);
     expect(tabs.at(-1)).toMatchObject({ id: 'events', href: '/dashboard/eventos/acceso' });

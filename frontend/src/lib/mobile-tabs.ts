@@ -1,6 +1,6 @@
 import { STATS_ROOT } from './statistics-navigation';
 
-export interface MobileTab { id: 'home' | 'report' | 'stats' | 'fichas' | 'events' | 'mailing'; label: string; href: string; match: string }
+export interface MobileTab { id: 'home' | 'report' | 'stats' | 'fichas' | 'events' | 'mailing' | 'volunteers'; label: string; href: string; match: string }
 
 const MAX_TABS = 4;
 
@@ -17,5 +17,6 @@ export function mobileTabs(groups: { href: string; children?: { href: string }[]
   if (has('/dashboard/fichas-tecnicas')) tabs.push({ id: 'fichas', label: 'Fichas', href: '/dashboard/fichas-tecnicas', match: '/dashboard/fichas-tecnicas' });
   if (events) tabs.push({ id: 'events', label: 'Eventos', href: events, match: '/dashboard/eventos' });
   if (has('/dashboard/mailing')) tabs.push({ id: 'mailing', label: 'Mailing', href: '/dashboard/mailing', match: '/dashboard/mailing' });
+  if (has('/dashboard/voluntarios')) tabs.push({ id: 'volunteers', label: 'Voluntarios', href: '/dashboard/voluntarios', match: '/dashboard/voluntarios' });
   return tabs.slice(0, MAX_TABS);
 }

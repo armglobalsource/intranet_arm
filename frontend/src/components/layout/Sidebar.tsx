@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { MessageSquareText } from 'lucide-react';
+import { HeartHandshake, MessageSquareText } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
 // useEffect es usado por el menú de usuario
@@ -196,6 +196,10 @@ function TecnicosIcon({ active }: { active: boolean }) {
   );
 }
 
+function VoluntariosIcon({ active }: { active: boolean }) {
+  return <HeartHandshake size={16} strokeWidth={1.8} color={active ? '#373534' : '#76706b'} className="flex-shrink-0" aria-hidden="true" />;
+}
+
 // ── Estructura de navegación ──────────────────────────────────────────────────
 
 interface NavGroup {
@@ -214,6 +218,8 @@ const NAV: NavGroup[] = [
   { href: '/dashboard/produccion-general/noticias', label: 'Noticias', section: 'General', icon: NoticiasIcon, permission: 'content:view' },
   { href: '/dashboard/orgchart',           label: 'Organigrama', section: 'General', icon: OrgIcon, permission: 'orgchart:view' },
   { href: '/dashboard/correos', label: 'Correos y accesos', section: 'Servicios internos', icon: SoporteIcon },
+  // Visible para todos: la pantalla muestra a cada persona lo que le corresponde.
+  { href: '/dashboard/voluntarios', label: 'Voluntarios', section: 'Comunidad', icon: VoluntariosIcon },
   { href: '/dashboard/eventos', label: 'Eventos', section: 'Comunidad', icon: TecnicosIcon,
     children: [
       { href: '/dashboard/eventos', label: 'Resumen', icon: MinisterioSubIcon, permission: 'eventos:access' },

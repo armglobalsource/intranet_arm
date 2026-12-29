@@ -17,6 +17,7 @@ import { parseFichaDate } from '@/lib/ficha-date';
 import { BirthdayPanel } from './BirthdayPanel';
 import { ReportesPendientesTask } from './ReportesPendientesTask';
 import { RevisionReportesTask } from './RevisionReportesTask';
+import { VoluntariadoTask } from './VoluntariadoTask';
 
 // ── Helper fecha ──────────────────────────────────────────────────────────────
 
@@ -291,6 +292,7 @@ export function DashboardClient() {
             </article>
             <div className="space-y-4">
               {/* Se muestra sola si el usuario administra algún campus. */}
+              <VoluntariadoTask />
               <RevisionReportesTask />
               {(isAdmin || can('encuentros:create')) && <ReportesPendientesTask />}
               {hasWorship && <AvailabilityTask campusId={user?.campusId ?? null} channel="worship" />}

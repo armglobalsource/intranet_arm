@@ -33,6 +33,13 @@ export class PostgresNotificationsService {
       return result;
     });
   }
+  /** El mismo aviso para varias personas con cuenta activa. */
+  createForUsers(userIds: number[],dto: Omit<CreateNotificationDto,'userId'>) {
+    return this.db.transaction(async client => {
+      const active=await client.query(`SELECT id FROM arm_app.users WHERE id=ANY($1::bigint[]) AND status='active'`,[userIds]);
+      for(const {id} of active.rows) await insertIdentity(client,'notifications',{...dto,userId:Number(id),channel:dto.channel??'in_app',read:false,createdAt:new Date(),updatedAt:new Date()});
+    });
+  }
   /** Avisa a quienes revisan los reportes de un campus: permiso en ese campus o administradores listados en él. */
   async createForCampusPermission(campusId: number,permission: string|string[],extraUserIds: number[],dto: Omit<CreateNotificationDto,'userId'>) {
     const candidates=apiRows(await this.db.query(`SELECT u.id,u."campusId",r.permissions FROM arm_app.users u JOIN arm_app.roles r ON r.id=u."roleId" WHERE u.status='active' AND r."isActive" IS DISTINCT FROM false`));
