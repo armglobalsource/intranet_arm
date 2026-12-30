@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'crypto';
 import * as QRCode from 'qrcode';
+import { assertCronSecret } from '../common/assert-cron';
 import { DatabaseService } from '../common/database/database.service';
 import { ResendMailerService } from '../auth/resend-mailer.service';
 import { EventPaymentService, InspectedPayment } from './event-payment.service';
@@ -469,10 +470,5 @@ export class EventRegistrationService {
   return {promoted,reminders:sent,dayCandidates:day.length,weekCandidates:week.length};
  }
  /** La tarea diaria solo corre con el secreto de Vercel Cron (CRON_SECRET). */
- assertCron(authorization:string|undefined){
-  const secret=this.config.get<string>('CRON_SECRET')??'';
-  if(secret.length<16)throw new ServiceUnavailableException('La tarea diaria no está configurada.');
-  const expected=Buffer.from(`Bearer ${secret}`);const given=Buffer.from(authorization??'');
-  if(given.length!==expected.length||!timingSafeEqual(given,expected))throw new UnauthorizedException();
- }
+ assertCron(authorization:string|undefined){assertCronSecret(this.config.get<string>('CRON_SECRET'),authorization);}
 }

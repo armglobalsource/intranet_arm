@@ -9,6 +9,8 @@ import { DatabaseModule } from './common/database/database.module';
 import { StorageModule } from './common/storage/storage.module';
 import { AuthController } from './auth/auth.controller';
 import { UsersController } from './users/users.controller';
+import { BirthdayGreetingsController } from './users/birthday-greetings.controller';
+import { BirthdayGreetingsService } from './users/birthday-greetings.service';
 import { RolesController } from './roles/roles.controller';
 import { NotificationsController } from './notifications/notifications.controller';
 import { PostgresAuthService } from './auth/postgres-auth.service';
@@ -41,11 +43,11 @@ import { WorkspaceProvisioningService } from './institutional-mail/workspace-pro
     ThrottlerModule.forRoot([{ttl:60000,limit:100}]),
     JwtModule.registerAsync({inject:[ConfigService],useFactory:(config:ConfigService)=>({secret:config.get<string>('JWT_SECRET')})}),
   ],
-  controllers:[InstitutionalMailController,AuthController,UsersController,RolesController,NotificationsController,UploadsController,...postgresDomainControllers],
+  controllers:[InstitutionalMailController,AuthController,UsersController,BirthdayGreetingsController,RolesController,NotificationsController,UploadsController,...postgresDomainControllers],
   providers:[
     InstitutionalMailService,WorkspaceService,WorkspaceProvisioningService,
     ...postgresDomainProviders,
-    PostgresAuthService,PasswordRecoveryService,ResendMailerService,PostgresUsersService,PostgresRolesService,PostgresNotificationsService,
+    PostgresAuthService,PasswordRecoveryService,ResendMailerService,PostgresUsersService,BirthdayGreetingsService,PostgresRolesService,PostgresNotificationsService,
     PostgresJwtStrategy,
     {provide:APP_GUARD,useClass:JwtAuthGuard},
     {provide:APP_GUARD,useClass:PendingAccountGuard},

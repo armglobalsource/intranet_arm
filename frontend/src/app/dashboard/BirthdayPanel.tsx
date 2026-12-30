@@ -1,40 +1,48 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Cake, CalendarDays, Sparkles } from 'lucide-react';
+import gsap from 'gsap';
+import { CalendarDays } from 'lucide-react';
 import { useBirthdays } from '@/hooks/useUsers';
 import { useAuthStore } from '@/lib/store/auth.store';
 import { localDayKey, parseBirthday, upcomingBirthdays, type UpcomingBirthday } from '@/lib/birthdays';
+import { BirthdayAvatar, BirthdayStage } from './BirthdayStage';
 
-function BirthdayAvatar({ person }: { person: UpcomingBirthday['person'] }) {
-  const [failed, setFailed] = useState(false);
-  return person.avatarUrl && !failed ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={person.avatarUrl} alt="" loading="lazy" onError={() => setFailed(true)} className="h-11 w-11 shrink-0 rounded-full object-cover" />
-  ) : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-800" aria-hidden="true">
-    {((person.firstName?.[0] ?? '') + (person.lastName?.[0] ?? '')).toUpperCase() || '?'}
-  </span>;
-}
+const VISIBLE = 6;
 
-function BirthdayPeople({ items, today, currentUserId }: { items: UpcomingBirthday[]; today?: boolean; currentUserId?: number }) {
+function UpcomingList({ items, currentUserId }: { items: UpcomingBirthday[]; currentUserId?: number }) {
   const [expanded, setExpanded] = useState(false);
-  const visible = expanded ? items : items.slice(0, 6);
+  const list = useRef<HTMLUListElement>(null);
+  const shown = useRef(0);
+  const visible = expanded ? items : items.slice(0, VISIBLE);
+
+  // Las filas entran en cascada; al ampliar, solo se animan las nuevas.
+  useLayoutEffect(() => {
+    const rows = Array.from(list.current?.children ?? []).slice(shown.current);
+    shown.current = visible.length;
+    if (!rows.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const tween = gsap.fromTo(rows, { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.45, stagger: 0.05, ease: 'power2.out', clearProps: 'all' });
+    return () => { tween.progress(1).kill(); };
+  }, [visible.length]);
+
   return <>
-    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {visible.map(({ person, date, daysAway, leapDayObserved }) => <li key={person.id} className={'flex min-w-0 items-center gap-3 rounded-2xl border p-3 sm:p-4 ' + (today ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-white')}>
-        <BirthdayAvatar key={`${person.id}-${person.avatarUrl}`} person={person} />
+    <ul ref={list} className="grid gap-x-6 sm:grid-cols-2">
+      {visible.map(({ person, date, daysAway, leapDayObserved }) => <li key={person.id} className="group flex min-w-0 items-center gap-3 border-b border-arm-line py-3">
+        <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transform-none ${daysAway === 1 ? 'bg-arm-clay text-arm-cream' : 'bg-arm-sand text-arm-ink'}`}>
+          <span className="font-display text-lg font-bold leading-none">{date.getDate()}</span>
+          <span className="mt-0.5 text-[11px] font-medium leading-none">{date.toLocaleDateString('es', { month: 'short' }).replace('.', '')}</span>
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="break-words text-sm font-semibold text-slate-900">{person.firstName} {person.lastName}{String(person.id) === String(currentUserId) && <span className="ml-1 text-xs font-medium text-violet-700">(Tú)</span>}</p>
-          <p className="mt-1 text-xs text-slate-600">{date.toLocaleDateString('es', { day: 'numeric', month: 'long' })}</p>
-          <p className={'mt-1 text-xs font-semibold ' + (today ? 'text-amber-800' : 'text-violet-700')}>{today ? '¡Hoy celebramos tu vida!' : daysAway === 1 ? 'Mañana' : `En ${daysAway} días`}</p>
-          {leapDayObserved && <p className="mt-1 text-xs text-slate-500">Nació el 29 de febrero; este año celebramos el 1 de marzo.</p>}
+          <p className="break-words text-sm font-semibold text-arm-ink">{person.firstName} {person.lastName}{String(person.id) === String(currentUserId) && <span className="ml-1 text-xs font-medium text-arm-clay">(Tú)</span>}</p>
+          <p className="mt-0.5 text-xs text-arm-gray"><span className="sr-only">{date.toLocaleDateString('es', { day: 'numeric', month: 'long' })}</span> <span className={daysAway === 1 ? 'font-semibold text-arm-clay' : ''}>{daysAway === 1 ? 'Mañana' : `En ${daysAway} días`}</span></p>
+          {leapDayObserved && <p className="mt-0.5 text-xs text-arm-gray">Nació el 29 de febrero; este año celebramos el 1 de marzo.</p>}
         </div>
-        {today && <span className="text-xl" aria-hidden="true">🎂</span>}
+        <BirthdayAvatar key={person.avatarUrl} person={person} className="h-10 w-10 text-xs" />
       </li>)}
     </ul>
-    {items.length > 6 && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="mt-3 min-h-[44px] rounded-lg px-3 text-sm font-semibold text-violet-700 hover:bg-violet-50">
-      {expanded ? 'Ver menos' : `Ver ${items.length - 6} cumpleaños más`}
+    {items.length > VISIBLE && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="mt-3 min-h-[44px] rounded-lg px-3 text-sm font-semibold text-arm-clay hover:bg-arm-sand">
+      {expanded ? 'Ver menos' : `Ver ${items.length - VISIBLE} cumpleaños más`}
     </button>}
   </>;
 }
@@ -51,38 +59,41 @@ export function BirthdayPanel() {
     return () => { window.clearInterval(timer); window.removeEventListener('focus', update); };
   }, []);
   const birthdays = useMemo(() => dayKey ? upcomingBirthdays(people, new Date(`${dayKey}T12:00:00`)) : [], [people, dayKey]);
-  const today = birthdays.filter((b) => b.daysAway === 0);
+  // Si hoy cumple quien mira, su saludo abre el escenario.
+  const today = useMemo(() => {
+    const isMe = (b: UpcomingBirthday) => String(b.person.id) === String(user?.id);
+    return birthdays.filter((b) => b.daysAway === 0).sort((a, b) => Number(isMe(b)) - Number(isMe(a)));
+  }, [birthdays, user?.id]);
   const upcoming = birthdays.filter((b) => b.daysAway > 0);
-  const myBirthday = today.some((b) => String(b.person.id) === String(user?.id));
+  // Sin cumpleaños hoy, el próximo pasa al escenario y no se repite en la lista.
+  const next = today.length ? undefined : upcoming[0];
+  const rest = next ? upcoming.slice(1) : upcoming;
 
-  return <section aria-labelledby="birthday-heading" className="min-w-0 rounded-3xl border border-violet-100 bg-gradient-to-br from-violet-50 via-white to-amber-50 p-4 shadow-sm sm:p-6">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><Cake size={23} aria-hidden="true" /></span>
-        <div><h2 id="birthday-heading" className="text-lg font-bold text-slate-900">Celebramos juntos</h2>
-          <p className="mt-1 text-sm text-slate-600">Los cumpleaños de nuestra familia ARM.</p></div>
+  return <section aria-labelledby="birthday-heading" className="min-w-0 rounded-3xl border border-arm-line bg-white p-4 sm:p-6">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <div>
+        <h2 id="birthday-heading" className="font-display text-xl font-bold text-arm-ink">Celebramos juntos</h2>
+        <p className="mt-0.5 text-sm text-arm-gray">Los cumpleaños de nuestra familia ARM.</p>
       </div>
-      <Link href="/dashboard/calendario" className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-semibold text-violet-700 hover:bg-violet-100"><CalendarDays size={16} aria-hidden="true" /> Ver calendario</Link>
+      <Link href="/dashboard/calendario" className="-ml-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-semibold text-arm-clay hover:bg-arm-sand sm:ml-0"><CalendarDays size={16} aria-hidden="true" /> Ver calendario</Link>
     </div>
 
-    {isLoading || !dayKey ? <p role="status" className="mt-5 text-sm text-slate-600">Buscando las próximas celebraciones…</p>
-      : isError ? <div role="alert" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+    {isLoading || !dayKey ? <div role="status" className="mt-5">
+      <span className="sr-only">Buscando las próximas celebraciones…</span>
+      <div className="h-[340px] animate-pulse rounded-2xl bg-arm-sand motion-reduce:animate-none lg:w-5/12" />
+    </div>
+      : isError ? <div role="alert" className="mt-5 rounded-xl border border-arm-blush bg-arm-cream p-4 text-sm text-arm-clay">
         <p>No pudimos cargar los cumpleaños.</p><button onClick={() => void refetch()} className="mt-2 min-h-[44px] rounded-lg px-3 font-semibold underline">Reintentar cumpleaños</button>
       </div>
-      : <>
-        {myBirthday && <div className="mt-5 rounded-2xl bg-violet-700 p-5 text-white">
-          <p className="flex items-center gap-2 text-lg font-bold"><Sparkles className="shrink-0" size={20} aria-hidden="true" />¡Feliz cumpleaños, {user?.preferredName || user?.firstName}!</p>
-          <p className="mt-2 text-sm text-violet-100">Damos gracias a Dios por tu vida. ¡Qué alegría compartir este nuevo año contigo!</p>
-        </div>}
-        <div className="mt-5">
-          <h3 className="mb-3 text-sm font-bold text-slate-800">Hoy{today.length > 0 ? ` · ${today.length}` : ''}</h3>
-          {today.length ? <BirthdayPeople items={today} today currentUserId={user?.id} /> : <p className="rounded-xl border border-dashed border-violet-200 bg-white/70 px-4 py-3 text-sm text-slate-600">Hoy no hay cumpleaños registrados. Siempre hay una próxima ocasión para celebrar.</p>}
+      : !birthdays.length ? <p className="mt-5 rounded-2xl bg-arm-sand px-5 py-6 text-sm text-arm-gray">No hay cumpleaños registrados para los próximos 30 días.</p>
+      : <div className="mt-5 grid gap-6 lg:grid-cols-[5fr_7fr]">
+        <BirthdayStage items={today} next={next} currentUserId={user?.id} greetingName={user?.preferredName || user?.firstName} dayKey={dayKey} />
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold text-arm-ink">{next ? 'Después celebramos' : 'Próximos 30 días'}{rest.length > 0 && <span className="ml-2 font-medium text-arm-gray">{rest.length}</span>}</h3>
+          {rest.length ? <UpcomingList items={rest} currentUserId={user?.id} />
+            : <p className="mt-3 text-sm text-arm-gray">{next ? 'No hay más cumpleaños registrados en los próximos 30 días.' : 'No hay cumpleaños registrados para los próximos 30 días.'}</p>}
         </div>
-        <div className="mt-5">
-          <h3 className="mb-3 text-sm font-bold text-slate-800">Próximos 30 días{upcoming.length > 0 ? ` · ${upcoming.length}` : ''}</h3>
-          {upcoming.length ? <BirthdayPeople items={upcoming} currentUserId={user?.id} /> : <p className="text-sm text-slate-600">No hay cumpleaños registrados para los próximos 30 días.</p>}
-        </div>
-      </>}
-    {user && !parseBirthday(user.birthDate) && <p className="mt-5 border-t border-violet-100 pt-4 text-sm text-slate-600">¡Queremos celebrar contigo! <Link href="/dashboard/perfil" className="inline-block min-h-[44px] py-3 font-semibold text-violet-700 underline underline-offset-4">Agrega tu fecha de nacimiento en tu perfil</Link>.</p>}
+      </div>}
+    {user && !parseBirthday(user.birthDate) && <p className="mt-5 border-t border-arm-line pt-4 text-sm text-arm-gray">¡Queremos celebrar contigo! <Link href="/dashboard/perfil" className="inline-block min-h-[44px] py-3 font-semibold text-arm-clay underline underline-offset-4">Agrega tu fecha de nacimiento en tu perfil</Link>.</p>}
   </section>;
 }

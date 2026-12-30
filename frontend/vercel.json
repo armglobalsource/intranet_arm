@@ -5,6 +5,10 @@
     {
       "path": "/api/v1/event-reminders/run",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/v1/birthday-greetings/run",
+      "schedule": "0 12 * * *"
     }
   ]
 }
